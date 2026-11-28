@@ -62,7 +62,8 @@ def acil_kart(kod, d, s, kisi) -> None:
             h.bildir("Fesih bildirimi taslağı hazırlandı.")
             st.rerun()
         with c2:
-            nav.link("yenileme", "Yenileme önerisi ve maddeler", icon=":material/arrow_forward:", f=kod)
+            with st.container(key=f"cta2_yenileme_{kod}"):
+                nav.link("yenileme", "Yenileme önerisini aç", icon=":material/arrow_forward:", f=kod)
         if kisi != SATINALMA:
             st.caption(f"Yenileme / fesih kararı Satın Alma'dadır ({KISILER[SATINALMA].ad}). Sağ üstten kullanıcıyı değiştirebilirsiniz.")
         if d.bildirim_taslagi:

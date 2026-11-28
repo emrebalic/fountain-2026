@@ -60,8 +60,31 @@ def _sla_bolumu(kod, d, s) -> None:
                    f'{D(x["kanitsiz_saat"])} saat', tl_yaz(D(x["kanitsiz_tl"]))] for x in a.aylar]
         h.bolum("Son 6 ay", f"{a.hedef_alti_ay_sayisi}/{a.ay_sayisi} ay hedefin altında")
         h.yaz(h.tablo([("Ay", "sol"), ("Birleşik SLA", "sag"), ("Kanıtsız faturalanan", "sag"), ("Tutar", "sag")], gecmis))
+
+
+def yenileme_karti(kod) -> None:
+    """Yenileme önerisi kartı. Öneri yalnızca en az 6 aylık performans geçmişi olan tedarikçide üretilir."""
+    a = renewal.analiz(kod)
+    if not (a and a.veri_yeterli):
+        ay = a.ay_sayisi if a else 0
+        h.yaz(f'<div class="m-uyari bilgi m-kucuk"><b>Yenileme önerisi yok.</b> Madde önerisi için en az 6 aylık '
+              f'performans geçmişi gerekir; bu tedarikçide {ay} ay var.</div>')
+        return
+    son = D(a.aylar[-1]["birlesik_sla"])
+    with st.container(key=f"kutu_yenileme_{kod}"):
+        h.yaz(f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+              f'<b style="font-size:15px">Yenileme önerisi hazır</b>{h.rozet("Yapay zekâ taslağı", "yz")}</div>'
+              f'<div class="m-kucuk m-soluk" style="margin-bottom:8px">Son 6 aydaki sapmalardan yeni sözleşme için madde '
+              f'taslağı. Hukuk birimi onayı gerekir.</div>'
+              + h.tablo([("", "sol"), ("", "sag")], [
+                  ["SLA hedefin altında", f'<b style="color:{h.TONLAR["risk"][0]}">{a.hedef_alti_ay_sayisi}/{a.ay_sayisi} ay</b>'],
+                  ["Son ay birleşik SLA", f'<b style="color:{h.TONLAR["risk"][0]}">{yuzde_yaz(son)}</b> '
+                                          f'<span class="m-soluk">(hedef {yuzde_yaz(a.sla_hedef)})</span>'],
+                  ["Kanıtsız faturalanan", f"{a.kanitsiz_toplam_saat} saat · {tl_yaz(a.kanitsiz_toplam_tl)}"],
+              ], baslikli=False))
         st.write("")
-        nav.link("yenileme", "Yenileme önerisini aç", icon=":material/arrow_forward:", f=kod)
+        with st.container(key=f"cta_yenileme_{kod}"):
+            nav.link("yenileme", "Yenileme önerisini aç", icon=":material/arrow_forward:", f=kod)
 
 
 def detay(kod, durumlar, sonuclar) -> None:
@@ -103,6 +126,8 @@ def detay(kod, durumlar, sonuclar) -> None:
         _sla_bolumu(kod, d, s)
         belgeler.liste(kod, v, f"ted_{kod}")
     with sag:
+        h.bolum("Yenileme", "")
+        yenileme_karti(kod)
         h.bolum("Kritik tarihler", "")
         k = s.kritik
         if k:

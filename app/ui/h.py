@@ -159,8 +159,17 @@ div[class*="st-key-tsat_"] .stButton>button{min-height:28px;padding:2px 10px;fon
 .stButton>button[kind="primary"]:disabled{background:#F2F4F7;border-color:#E5E7EB;color:#667085;}
 .stTextInput input{font-size:13.5px;}
 div[class*="st-key-kutu_"]{border:1px solid var(--cizgi);border-radius:6px;padding:14px 16px;background:#fff;}
-div[class*="st-key-yenikontrol"] [data-testid="stPageLink"] a{background:var(--ana);border-radius:6px;padding:4px 12px;}
-div[class*="st-key-yenikontrol"] [data-testid="stPageLink"] a span{color:#fff;font-weight:500;font-size:13.5px;}
+/* Düğme görünümlü bağlantılar: yenikontrol / cta_ dolu (birincil), cta2_ çerçeveli (ikincil) */
+div[class*="st-key-yenikontrol"] [data-testid="stPageLink"] a,div[class*="st-key-cta_"] [data-testid="stPageLink"] a{
+  background:var(--ana);border-radius:6px;padding:6px 12px;justify-content:center;}
+div[class*="st-key-cta_"] [data-testid="stPageLink"] a:hover{background:#2A3A68;}
+div[class*="st-key-yenikontrol"] [data-testid="stPageLink"] a span,div[class*="st-key-cta_"] [data-testid="stPageLink"] a span{
+  color:#fff !important;font-weight:500;font-size:13.5px;}
+div[class*="st-key-cta2_"] [data-testid="stPageLink"] a{border:1px solid var(--cizgi);border-radius:6px;padding:6px 12px;
+  background:#fff;justify-content:center;min-height:34px;}
+div[class*="st-key-cta2_"] [data-testid="stPageLink"] a:hover{background:var(--yuzey);border-color:#D0D5DD;}
+div[class*="st-key-cta2_"] [data-testid="stPageLink"] a span{color:var(--ana) !important;font-weight:600;font-size:13.5px;}
+div[class*="st-key-kutu_yenileme_"]{border-color:#D9D6FE !important;background:#FCFBFF !important;}
 /* Kullanıcı seçici: avatarlı hap düğme ve açılır kişi listesi (avatar harfleri ve rengi sayfada eklenir) */
 .st-key-kisi_secici [data-testid="stPopover"] button{border-radius:999px;min-height:36px;padding:3px 12px 3px 4px;
   background:#fff;border:1px solid var(--cizgi);gap:8px;box-shadow:0 1px 2px rgba(16,24,40,.05);}
