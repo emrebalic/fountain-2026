@@ -225,3 +225,5 @@ __marimo__/
 # Mutabık: demo çalışma durumu
 data/state/
 .claude/
+# Kullanıcının arayüzden yüklediği belgeler
+data/*/yuklenen/

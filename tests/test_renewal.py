@@ -9,7 +9,7 @@ def test_vaka1_gecmis_var():
 
 
 def test_vaka2_gecmis_yok():
-    assert renewal.analiz("vaka2_yildiz_parlak") is None
+    assert renewal.analiz("vaka2_atlas_parlak") is None
 
 
 def test_girdi_ozeti_motor_rakamlarini_tasir():

@@ -15,8 +15,14 @@ KURALLAR
 - Tutarlar sayı olarak (nokta ondalık ayırıcı, binlik ayırıcı yok): 1.250 TL → 1250.
 - Tarihler ISO biçiminde: 31.01.2027 → "2027-01-31". Saatli zamanlar: "2026-11-03T09:05:00".
 - Oranlar kesir olarak: %95 → 0.95, %3 → 0.03.
-- Kalem adı olarak her zaman şu adı kullan: "{kalem}". Birim: "{birim}".
+{kalem_kurali}
 """
+
+TEK_KALEM = '- Kalem adı olarak her zaman şu adı kullan: "{kalem}". Birim: "{birim}".'
+COK_KALEM = (
+    "- Kalem adı olarak yalnızca şu adlardan birini aynen kullan; belgedeki satırı anlamca eşleşen kaleme bağla "
+    "(eşleşen kalem yoksa satırı yazma): {liste}."
+)
 
 SEMA = """
 JSON ŞEMASI (yalnızca belgede bulunan listeleri doldur, diğerlerini boş liste bırak):
@@ -56,6 +62,16 @@ TUR_NOTLARI = {
 hizmet satırlarını). Satırdaki miktarı ve birim fiyatı aynen aktar.""",
     "kabul": """BELGE TÜRÜ: Hizmet kabul formu / kaydı. Her kabul satırı ayrı bir kabul_kayitlari kaydıdır.
 Belgede onaylandığı açıkça yazıyorsa durum "onayli", onaylayan adını yaz.""",
+    "fiyat_cetveli": """BELGE TÜRÜ: Fiyat cetveli (sözleşme eki). Cetveldeki her fiyat satırı ayrı bir fiyat_kurallari kaydıdır.
+- kaynak: cetvelin adı + satır numarası, örn. "Ek-1 Fiyat Cetveli, Satır 3".
+- Yürürlük tarihi yazmıyorsa gecerlilik_baslangic null. Cetvel ana sözleşmenin bir maddesini değiştirmiyorsa
+  degistirdigi_madde null.""",
+    "hizmet_kayitlari": """BELGE TÜRÜ: Hizmet kayıtları (olay, çağrı veya teslimat listesi). Her satır bir destek_talepleri kaydıdır:
+- id: kayıt / olay / gönderi numarası.
+- acilis: olayın, talebin veya siparişin oluştuğu zaman.
+- ilk_yanit: ilk müdahale zamanı veya kuryenin gönderiyi teslim aldığı zaman.
+- cozum: olayın kapandığı zaman veya teslim zamanı.
+Zamanları aynen aktar, süre hesaplama. kaynak: belgenin başlığı + satır numarası, örn. "Olay kayıtları Kasım 2026, satır 7".""",
     "destek": """BELGE TÜRÜ: Destek talep kayıtları. Her satır bir destek_talepleri kaydıdır; zamanları aynen aktar,
 süre hesaplama. kaynak: "Destek kayıtları Kasım 2026, satır N".""",
     "saha_fisi": """BELGE TÜRÜ: Taranmış saha fişi (el yazısı içerebilir). Her satırı kabul_kayitlari olarak çıkar
@@ -66,5 +82,10 @@ ve basılı / el yazısı ayrımını kaynak alanında belirt (örn. "Saha fişi
 }
 
 
-def sistem_istemi(tur: str, kalem: str, birim: str) -> str:
-    return GENEL.format(kalem=kalem, birim=birim) + "\n" + TUR_NOTLARI[tur] + "\n" + SEMA
+def sistem_istemi(tur: str, kalemler: list[tuple[str, str]]) -> str:
+    """kalemler: [(kalem adı, birim), ...]. Tek kalemli vakalarda metin eskisiyle aynıdır (önbellek geçerli kalır)."""
+    if len(kalemler) == 1:
+        kural = TEK_KALEM.format(kalem=kalemler[0][0], birim=kalemler[0][1])
+    else:
+        kural = COK_KALEM.format(liste=", ".join(f'"{k}" (birim: {b})' for k, b in kalemler))
+    return GENEL.format(kalem_kurali=kural) + "\n" + TUR_NOTLARI[tur] + "\n" + SEMA

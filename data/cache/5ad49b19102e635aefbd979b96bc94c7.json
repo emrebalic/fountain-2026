@@ -1,0 +1,6 @@
+{
+  "etiket": "cikar:hizli_ekip/teslimat_kabul_2026_11.pdf:0",
+  "model": "anthropic/claude-sonnet-4.6",
+  "icerik": "```json\n{\n  \"fiyat_kurallari\": [],\n  \"sla_kurallari\": [],\n  \"sure_alanlari\": [],\n  \"yukumlulukler\": [],\n  \"fatura_satirlari\": [],\n  \"kabul_kayitlari\": [\n    {\n      \"kalem\": \"Standart teslimat\",\n      \"miktar\": 387,\n      \"baslangic\": \"2026-11-01\",\n      \"bitis\": \"2026-11-30\",\n      \"onaylayan\": \"Ebru Koç\",\n      \"durum\": \"onayli\",\n      \"kaynak\": \"teslimat_kabul_2026_11.pdf, Sayfa 1, satır 1\",\n      \"guven\": 0.95\n    },\n    {\n      \"kalem\": \"Acil teslimat\",\n      \"miktar\": 25,\n      \"baslangic\": \"2026-11-01\",\n      \"bitis\": \"2026-11-30\",\n      \"onaylayan\": \"Ebru Koç\",\n      \"durum\": \"onayli\",\n      \"kaynak\": \"teslimat_kabul_2026_11.pdf, Sayfa 1, satır 2\",\n      \"guven\": 0.95\n    }\n  ],\n  \"destek_talepleri\": []\n}\n```",
+  "arac_cagrilari": []
+}

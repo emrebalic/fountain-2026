@@ -5,7 +5,7 @@ description = "Dış kaynak hizmet faturalarını sözleşmeye karşı kontrol e
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "streamlit>=1.40",
+    "streamlit[pdf]>=1.49",
     "pydantic>=2.7",
     "openai>=1.50",
     "python-dotenv>=1.0",

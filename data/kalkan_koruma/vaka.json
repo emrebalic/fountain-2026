@@ -1,0 +1,53 @@
+{
+  "kod": "kalkan_koruma",
+  "ad": "Ankara Aktarma / Kalkan Koruma — güvenlik",
+  "musteri": "Atlas Lojistik A.Ş.",
+  "tedarikci": "Kalkan Koruma",
+  "kalemler": [
+    {
+      "kalem": "Gündüz nöbeti",
+      "birim": "saat"
+    },
+    {
+      "kalem": "Gece nöbeti",
+      "birim": "saat"
+    },
+    {
+      "kalem": "Hafta sonu nöbeti",
+      "birim": "saat"
+    },
+    {
+      "kalem": "Ek devriye",
+      "birim": "saat"
+    }
+  ],
+  "donem_baslangic": "2026-11-01",
+  "donem_bitis": "2026-11-30",
+  "belgeler": [
+    {
+      "dosya": "ana_sozlesme.pdf",
+      "tur": "sozlesme",
+      "ad": "Ana sözleşme"
+    },
+    {
+      "dosya": "ek1_fiyat_cetveli.pdf",
+      "tur": "fiyat_cetveli",
+      "ad": "Ek-1 Fiyat Cetveli"
+    },
+    {
+      "dosya": "fatura_2026_11.pdf",
+      "tur": "fatura",
+      "ad": "Kasım 2026 faturası"
+    },
+    {
+      "dosya": "nobet_cizelgesi_2026_11.pdf",
+      "tur": "kabul",
+      "ad": "Nöbet çizelgesi (Kasım)"
+    },
+    {
+      "dosya": "olay_kayitlari_2026_11.pdf",
+      "tur": "hizmet_kayitlari",
+      "ad": "Olay kayıtları (Kasım)"
+    }
+  ]
+}

@@ -36,12 +36,13 @@ def aciklamalar(etiket: str, v) -> None:
 
 
 for kod, f in FATURALAR.items():
-    if not f.belgeli:
-        aciklamalar(kod, portfolio.SENTETIK[kod]())
-        continue
     print(f"\n=== {kod} ===")
     vaka, ciktilar = vaka_yukle(config.DATA_DIR / kod,
                                 ilerleme=lambda i, n, ad: print(f"  [{i + 1}/{n}] {ad} okunuyor...", flush=True))
+    for fs in vaka.fatura_satirlari:
+        print(f"  fatura: {fs.kalem} {fs.miktar} {fs.birim} × {fs.birim_fiyat} ({fs.kaynak})")
+    for fk in vaka.fiyat_kurallari:
+        print(f"  fiyat: {fk.kalem} {fk.birim_fiyat}/{fk.birim} başlangıç={fk.gecerlilik_baslangic} ({fk.kaynak}, {fk.guven})")
     for k in vaka.kabul_kayitlari:
         print(f"  kabul: {k.miktar} {k.baslangic}–{k.bitis} durum={k.durum} guven={k.guven} ({k.kaynak})")
     s = vaka_hesapla(vaka, bugun)

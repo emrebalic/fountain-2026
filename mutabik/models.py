@@ -22,6 +22,7 @@ class KaynakliKayit(BaseModel):
     belirsiz: bool = False
     insan_onayi: bool = False
     onaylayan: str | None = None
+    belge: str | None = Field(default=None, description="Kaydın okunduğu dosya (vaka klasörüne göre); kod doldurur")
 
     @model_validator(mode="after")
     def _guven_esigi(self):

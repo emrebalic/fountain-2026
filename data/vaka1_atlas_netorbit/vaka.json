@@ -3,15 +3,39 @@
   "ad": "Atlas Lojistik / NetOrbit Bilişim — BT destek",
   "musteri": "Atlas Lojistik A.Ş.",
   "tedarikci": "NetOrbit Bilişim",
-  "kalem": "BT destek",
-  "birim": "saat",
+  "kalemler": [
+    {
+      "kalem": "BT destek",
+      "birim": "saat"
+    }
+  ],
   "donem_baslangic": "2026-11-01",
   "donem_bitis": "2026-11-30",
   "belgeler": [
-    {"dosya": "ana_sozlesme.pdf", "tur": "sozlesme", "ad": "Ana sözleşme"},
-    {"dosya": "ek_protokol_2.pdf", "tur": "ek_protokol", "ad": "Ek Protokol 2"},
-    {"dosya": "fatura_2026_11.pdf", "tur": "fatura", "ad": "Kasım 2026 faturası"},
-    {"dosya": "hizmet_kabul_2026_11.pdf", "tur": "kabul", "ad": "Hizmet kabul formu (Kasım)"},
-    {"dosya": "destek_kayitlari_2026_11.pdf", "tur": "destek", "ad": "Destek kayıtları (Kasım)"}
+    {
+      "dosya": "ana_sozlesme.pdf",
+      "tur": "sozlesme",
+      "ad": "Ana sözleşme"
+    },
+    {
+      "dosya": "ek_protokol_2.pdf",
+      "tur": "ek_protokol",
+      "ad": "Ek Protokol 2"
+    },
+    {
+      "dosya": "fatura_2026_11.pdf",
+      "tur": "fatura",
+      "ad": "Kasım 2026 faturası"
+    },
+    {
+      "dosya": "hizmet_kabul_2026_11.pdf",
+      "tur": "kabul",
+      "ad": "Hizmet kabul formu (Kasım)"
+    },
+    {
+      "dosya": "destek_kayitlari_2026_11.pdf",
+      "tur": "destek",
+      "ad": "Destek kayıtları (Kasım)"
+    }
   ]
 }

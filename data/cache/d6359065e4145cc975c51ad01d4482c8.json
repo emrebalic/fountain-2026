@@ -1,0 +1,6 @@
+{
+  "etiket": "cikar:mavi_sofra/fatura_2026_11.pdf:0",
+  "model": "anthropic/claude-sonnet-4.6",
+  "icerik": "{\n  \"fiyat_kurallari\": [],\n  \"sla_kurallari\": [],\n  \"sure_alanlari\": [],\n  \"yukumlulukler\": [],\n  \"fatura_satirlari\": [\n    {\n      \"kalem\": \"Personel yemeği\",\n      \"miktar\": 2050,\n      \"birim\": \"öğün\",\n      \"birim_fiyat\": 205.00,\n      \"donem_baslangic\": \"2026-11-01\",\n      \"donem_bitis\": \"2026-11-30\",\n      \"kaynak\": \"fatura_2026_11.pdf, Fatura MS-2026-1102, satır 1\",\n      \"guven\": 0.97\n    }\n  ],\n  \"kabul_kayitlari\": [],\n  \"destek_talepleri\": []\n}",
+  "arac_cagrilari": []
+}

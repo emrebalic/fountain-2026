@@ -45,7 +45,7 @@ def test_sozlesme_alani_is_sahibine_sorulmaz():
 
 
 def test_belirsiz_kabul_kaydi_yine_sorulur():
-    d = VakaDurumu(kod="vaka2_yildiz_parlak", vaka=vaka2())
+    d = VakaDurumu(kod="vaka2_atlas_parlak", vaka=vaka2())
     sorulacak = [b["bulgu_id"] for b in tools.bulgulari_getir(d)["sorulacak_bulgular"]]
     assert any(b.startswith("eksik_kanit:") for b in sorulacak)
 

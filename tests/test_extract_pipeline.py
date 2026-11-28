@@ -48,7 +48,7 @@ def test_vaka1_cikarimdan(onbellekten):
 
 
 def test_vaka2_cikarimdan(onbellekten):
-    v = yukle("vaka2_yildiz_parlak")
+    v = yukle("vaka2_atlas_parlak")
     s = vaka_hesapla(v, BUGUN)
     assert s.faturalanan_net == Decimal("116840")
     assert s.onayli_net == Decimal("109880")
@@ -60,3 +60,28 @@ def test_vaka2_cikarimdan(onbellekten):
     s2 = vaka_hesapla(v, BUGUN)
     assert s2.dogru_net == Decimal("112640")
     assert s2.fark_net == Decimal("4200")
+
+
+@pytest.mark.parametrize("kod", ["kalkan_koruma", "mavi_sofra", "hizli_ekip"])
+def test_diger_tedarikciler_cikarimi_demo_verisiyle_ayni(onbellekten, kod):
+    """Belgelerden okunan veri, belgelerin üretildiği yapılandırılmış veriyle aynı sonucu verir."""
+    from mutabik import demo_data
+
+    v = yukle(kod)
+    beklenen = vaka_hesapla(getattr(demo_data, kod)(), BUGUN)
+    s = vaka_hesapla(v, BUGUN)
+    assert (s.faturalanan_net, s.onayli_net, s.dogru_net, s.fark_net) == (
+        beklenen.faturalanan_net, beklenen.onayli_net, beklenen.dogru_net, beklenen.fark_net)
+    assert (s.sla.birlesik_oran if s.sla else None) == (beklenen.sla.birlesik_oran if beklenen.sla else None)
+    assert s.kritik.son_bildirim == beklenen.kritik.son_bildirim
+    assert all(k.belge for k in v.fatura_satirlari + v.kabul_kayitlari + v.fiyat_kurallari)
+
+
+def test_kalkan_fiyat_cetveli_yanlis_satiri_yakalar(onbellekten):
+    v = yukle("kalkan_koruma")
+    assert len(v.fiyat_kurallari) == 4  # cetveldeki dört kalem
+    s = vaka_hesapla(v, BUGUN)
+    assert s.fiyat_farki == Decimal("6300")
+    assert s.miktar_farki == 0
+    b = next(b for b in s.bulgular if b.tur == "fiyat_farki")
+    assert b.detay["alt_tur"] == "yanlis_fiyat" and b.detay["kalem"] == "Hafta sonu nöbeti"

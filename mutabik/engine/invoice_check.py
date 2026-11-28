@@ -123,21 +123,37 @@ def kalem_kontrol(
             for f in onayli
             if f.birim_fiyat != fatura_bf
         ]
+        gecerli_fiyatlar = {f.birim_fiyat for f in onayli}
+        if len(gecerli_fiyatlar) > 1:
+            # Dönem içinde fiyat değişmiş (ör. ek protokol) ama faturada tek fiyat kullanılmış.
+            aciklama = (
+                "Faturada dönemin tamamına tek fiyat uygulanmış. "
+                + "; ".join(satir_aciklamalari)
+                + f". Fark {tl_yaz(fiyat_farki)}."
+            )
+            alt_tur = "dilim"
+        else:
+            # Dönem boyunca tek fiyat geçerli ama faturadaki fiyat ondan farklı (ör. cetvelde yanlış satır).
+            gecerli = next(iter(gecerli_fiyatlar))
+            kaynak = next((f.fiyat_kaynagi for f in onayli if f.fiyat_kaynagi), "sözleşme")
+            aciklama = (
+                f"{kalem}: faturada birim fiyat {tl_yaz(fatura_bf)}, {kaynak} uyarınca geçerli fiyat "
+                f"{tl_yaz(gecerli)}. {onayli_miktar} {birim} × {tl_yaz(fatura_bf - gecerli)} = {tl_yaz(fiyat_farki)}."
+            )
+            alt_tur = "yanlis_fiyat"
         bulgular.append(
             Bulgu(
                 id=f"fiyat_farki:{anahtar}",
                 tur="fiyat_farki",
                 baslik="Fiyat farkı",
                 tutar_net=fiyat_farki,
-                aciklama=(
-                    "Faturada dönemin tamamına tek fiyat uygulanmış. "
-                    + "; ".join(satir_aciklamalari)
-                    + f". Fark {tl_yaz(fiyat_farki)}."
-                ),
+                aciklama=aciklama,
                 kaynaklar=fatura_kaynaklari
                 + sorted({f.fiyat_kaynagi for f in onayli if f.fiyat_kaynagi})
                 + kabul_kaynaklari,
                 detay={
+                    "alt_tur": alt_tur,
+                    "kalem": kalem,
                     "fatura_birim_fiyat": str(fatura_bf),
                     "dilimler": [
                         {

@@ -1,0 +1,6 @@
+{
+  "etiket": "aciklama:fiyat_farki:temizlik",
+  "model": "anthropic/claude-haiku-4.5",
+  "icerik": "01.11.2026–15.11.2026 döneminde Temizlik kaleminde 60 vardiya için faturada 920 TL birim fiyat uygulanmış, ancak Ana sözleşme Madde 5.1 ve Ek Protokol 1 Madde 1'e göre geçerli fiyat 850 TL olup, 4.200 TL fark oluşmuştur. Kasım 2026 faturası satır 1 ve Hizmet kabul kaydı satırlarında da bu durum teyit edilmiştir. Muhasebe tarafından 4.200 TL tutarında düzeltme faturası talep edilmelidir.",
+  "arac_cagrilari": []
+}

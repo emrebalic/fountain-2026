@@ -1,0 +1,31 @@
+{
+  "kod": "mavi_sofra",
+  "ad": "Gebze Depo / Mavi Sofra Yemek — personel yemeği",
+  "musteri": "Atlas Lojistik A.Ş.",
+  "tedarikci": "Mavi Sofra Yemek",
+  "kalemler": [
+    {
+      "kalem": "Personel yemeği",
+      "birim": "öğün"
+    }
+  ],
+  "donem_baslangic": "2026-11-01",
+  "donem_bitis": "2026-11-30",
+  "belgeler": [
+    {
+      "dosya": "ana_sozlesme.pdf",
+      "tur": "sozlesme",
+      "ad": "Ana sözleşme"
+    },
+    {
+      "dosya": "fatura_2026_11.pdf",
+      "tur": "fatura",
+      "ad": "Kasım 2026 faturası"
+    },
+    {
+      "dosya": "ogun_sayimi_2026_11.pdf",
+      "tur": "kabul",
+      "ad": "Öğün sayım tablosu (Kasım)"
+    }
+  ]
+}

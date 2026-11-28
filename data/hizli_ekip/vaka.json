@@ -1,0 +1,40 @@
+{
+  "kod": "hizli_ekip",
+  "ad": "Merkez Ofis / Hızlı Ekip Kurye — kurye",
+  "musteri": "Atlas Lojistik A.Ş.",
+  "tedarikci": "Hızlı Ekip Kurye",
+  "kalemler": [
+    {
+      "kalem": "Standart teslimat",
+      "birim": "teslimat"
+    },
+    {
+      "kalem": "Acil teslimat",
+      "birim": "teslimat"
+    }
+  ],
+  "donem_baslangic": "2026-11-01",
+  "donem_bitis": "2026-11-30",
+  "belgeler": [
+    {
+      "dosya": "ana_sozlesme.pdf",
+      "tur": "sozlesme",
+      "ad": "Ana sözleşme"
+    },
+    {
+      "dosya": "fatura_2026_11.pdf",
+      "tur": "fatura",
+      "ad": "Kasım 2026 faturası"
+    },
+    {
+      "dosya": "teslimat_kabul_2026_11.pdf",
+      "tur": "kabul",
+      "ad": "Teslimat kabul özeti (Kasım)"
+    },
+    {
+      "dosya": "acil_teslimatlar_2026_11.pdf",
+      "tur": "hizmet_kayitlari",
+      "ad": "Acil teslimat kayıtları (Kasım)"
+    }
+  ]
+}

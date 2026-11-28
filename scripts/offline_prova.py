@@ -37,8 +37,8 @@ for b in s1.bulgular:
             sorunlar.append(f"Vaka 1 açıklama şablona düştü: {b.tur}")
 
 # 2) Vaka 2: ajan sorar → iş sahibi onaylar → 4.200 TL
-v2, _ = vaka_yukle(config.DATA_DIR / "vaka2_yildiz_parlak")
-d = VakaDurumu(kod="vaka2_yildiz_parlak", vaka=v2, is_sahibi=KISILER["ZA"].ad)
+v2, _ = vaka_yukle(config.DATA_DIR / "vaka2_atlas_parlak")
+d = VakaDurumu(kod="vaka2_atlas_parlak", vaka=v2, is_sahibi=KISILER["ZA"].ad)
 for b in vaka_hesapla(v2, bugun).bulgular:
     if b.tur in ("fiyat_farki", "eksik_kanit"):
         _, llm = aciklama_yaz(b)

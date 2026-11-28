@@ -13,7 +13,7 @@ from mutabik.store import VakaDurumu
 
 @pytest.fixture
 def durum():
-    return VakaDurumu(kod="vaka2_yildiz_parlak", vaka=vaka2())
+    return VakaDurumu(kod="vaka2_atlas_parlak", vaka=vaka2())
 
 
 def _sor_ve_gonder(durum) -> str:

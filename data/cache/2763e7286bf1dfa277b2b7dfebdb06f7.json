@@ -1,0 +1,6 @@
+{
+  "etiket": "aciklama:fiyat_farki:hafta sonu nöbeti",
+  "model": "anthropic/claude-haiku-4.5",
+  "icerik": "Kasım 2026 faturasında hafta sonu nöbeti için birim fiyat 1.150 TL olarak uygulanmış, ancak Ek-1 Fiyat Cetveli Satır 3'e göre geçerli fiyat 940 TL'dir; 30 saat × (1.150 TL − 940 TL) farkından 6.300 TL fazla fatura edilmiştir. Muhasebe ve Satın Alma ekibi, faturanın düzeltilmesi veya 6.300 TL tutarında alacak düzeltme faturası talep edilmesi için iş sahibi ile iletişime geçmelidir.",
+  "arac_cagrilari": []
+}

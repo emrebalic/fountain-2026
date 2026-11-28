@@ -25,7 +25,13 @@ class AjanAdimi(BaseModel):
     metin: str
 
 
+# Kayıtlı durumun biçim sürümü. Veri modeli veya demo belgeleri değişince artırılır; eski sürümdeki
+# durum dosyaları yok sayılır ve vaka belgelerden yeniden hazırlanır.
+DURUM_SURUMU = 2
+
+
 class VakaDurumu(BaseModel):
+    surum: int = 0
     kod: str
     vaka: Vaka | None = None
     is_sahibi: str = "İş sahibi"
@@ -49,11 +55,14 @@ def _yol(kod: str):
 def yukle(kod: str) -> VakaDurumu:
     yol = _yol(kod)
     if yol.exists():
-        return VakaDurumu.model_validate_json(yol.read_text(encoding="utf-8"))
+        d = VakaDurumu.model_validate_json(yol.read_text(encoding="utf-8"))
+        if d.surum == DURUM_SURUMU:
+            return d
     return VakaDurumu(kod=kod)
 
 
 def kaydet(durum: VakaDurumu) -> None:
+    durum.surum = DURUM_SURUMU
     config.STATE_DIR.mkdir(parents=True, exist_ok=True)
     _yol(durum.kod).write_text(durum.model_dump_json(indent=2), encoding="utf-8")
 

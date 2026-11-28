@@ -1,0 +1,6 @@
+{
+  "etiket": "cikar:kalkan_koruma/nobet_cizelgesi_2026_11.pdf:0",
+  "model": "anthropic/claude-sonnet-4.6",
+  "icerik": "```json\n{\n  \"fiyat_kurallari\": [],\n  \"sla_kurallari\": [],\n  \"sure_alanlari\": [],\n  \"yukumlulukler\": [],\n  \"fatura_satirlari\": [],\n  \"kabul_kayitlari\": [\n    {\n      \"kalem\": \"Gündüz nöbeti\",\n      \"miktar\": 120,\n      \"baslangic\": \"2026-11-01\",\n      \"bitis\": \"2026-11-30\",\n      \"onaylayan\": \"Selin Öztürk\",\n      \"durum\": \"onayli\",\n      \"kaynak\": \"nobet_cizelgesi_2026_11.pdf, Sayfa 1, satır 1\",\n      \"guven\": 0.95\n    },\n    {\n      \"kalem\": \"Gece nöbeti\",\n      \"miktar\": 80,\n      \"baslangic\": \"2026-11-01\",\n      \"bitis\": \"2026-11-30\",\n      \"onaylayan\": \"Selin Öztürk\",\n      \"durum\": \"onayli\",\n      \"kaynak\": \"nobet_cizelgesi_2026_11.pdf, Sayfa 1, satır 2\",\n      \"guven\": 0.95\n    },\n    {\n      \"kalem\": \"Hafta sonu nöbeti\",\n      \"miktar\": 30,\n      \"baslangic\": \"2026-11-01\",\n      \"bitis\": \"2026-11-30\",\n      \"onaylayan\": \"Selin Öztürk\",\n      \"durum\": \"onayli\",\n      \"kaynak\": \"nobet_cizelgesi_2026_11.pdf, Sayfa 1, satır 3\",\n      \"guven\": 0.95\n    }\n  ],\n  \"destek_talepleri\": []\n}\n```",
+  "arac_cagrilari": []
+}

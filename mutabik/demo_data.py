@@ -126,7 +126,7 @@ def vaka1() -> Vaka:
 
 def vaka2() -> Vaka:
     return Vaka(
-        kod="vaka2_yildiz_parlak",
+        kod="vaka2_atlas_parlak",
         ad="Gebze Depo / Parlak Tesis Hizmetleri — temizlik",
         musteri="Atlas Lojistik A.Ş.",
         tedarikci="Parlak Tesis Hizmetleri",
@@ -202,11 +202,11 @@ def vaka2() -> Vaka:
     )
 
 
-# --- Belgesi olmayan, sözleşmeyle uyumlu sentetik tedarikçiler (pano için) ---
+# --- Diğer üç tedarikçi (belgeleri scripts/generate_demo_docs.py bu verilerden üretir) ---
 
 
 def _talepler(onek: str, n: int, gec: set[int], ilk_dk: int, coz_dk: int, kaynak: str) -> list[DestekTalebi]:
-    """n talep; `gec` içindeki sıra numaralarında çözüm hedefi aşılır, diğerleri hedefte."""
+    """n kayıt; `gec` içindeki sıra numaralarında çözüm hedefi aşılır, diğerleri hedefte."""
     out = []
     for i in range(1, n + 1):
         acilis = datetime(2026, 11, 1 + (i - 1) * 28 // n, 8 + (i % 9), 7 * (i % 8))
@@ -223,34 +223,13 @@ def _talepler(onek: str, n: int, gec: set[int], ilk_dk: int, coz_dk: int, kaynak
     return out
 
 
-def _uyumlu_vaka(
-    kod: str, ad: str, tedarikci: str, kalem: str, birim: str, miktar: int, fiyat: int, fatura_no: str,
-    bitis: date, fesih_gun: int, madde_fiyat: str, madde_sure: str, sla: SlaKurali | None = None,
-    talepler: list[DestekTalebi] | None = None,
-) -> Vaka:
-    return Vaka(
-        kod=kod,
-        ad=ad,
-        musteri="Atlas Lojistik A.Ş.",
-        tedarikci=tedarikci,
-        donem_baslangic=KASIM_BAS,
-        donem_bitis=KASIM_BIT,
-        fiyat_kurallari=[FiyatKurali(kalem=kalem, birim=birim, birim_fiyat=Decimal(fiyat),
-                                     kaynak=f"Ana sözleşme, Madde {madde_fiyat}", guven=0.97)],
-        sla_kurallari=[sla] if sla else [],
-        sure_alanlari=[
-            SureAlani(alan="bitis", deger=bitis, kaynak=f"Ana sözleşme, Madde {madde_sure}", guven=0.96),
-            SureAlani(alan="otomatik_yenileme_ay", deger=12, kaynak=f"Ana sözleşme, Madde {madde_sure}", guven=0.95),
-            SureAlani(alan="fesih_ihbar_gun", deger=fesih_gun, kaynak=f"Ana sözleşme, Madde {madde_sure}", guven=0.96),
-        ],
-        fatura_satirlari=[FaturaSatiri(kalem=kalem, miktar=Decimal(miktar), birim=birim, birim_fiyat=Decimal(fiyat),
-                                       donem_baslangic=KASIM_BAS, donem_bitis=KASIM_BIT,
-                                       kaynak=f"Fatura {fatura_no}, satır 1", guven=0.98)],
-        kabul_kayitlari=[KabulKaydi(kalem=kalem, miktar=Decimal(miktar), baslangic=KASIM_BAS, bitis=KASIM_BIT,
-                                    onaylayan="Hizmet kabul formu", durum="onayli",
-                                    kaynak="Hizmet kabul formu Kasım 2026", guven=0.97)],
-        destek_talepleri=talepler or [],
-    )
+def _sure(bitis: date, fesih_gun: int, madde: str) -> list[SureAlani]:
+    kaynak = f"Ana sözleşme, Madde {madde}"
+    return [
+        SureAlani(alan="bitis", deger=bitis, kaynak=kaynak, guven=0.96),
+        SureAlani(alan="otomatik_yenileme_ay", deger=12, kaynak=kaynak, guven=0.95),
+        SureAlani(alan="fesih_ihbar_gun", deger=fesih_gun, kaynak=kaynak, guven=0.96),
+    ]
 
 
 def _sla(ilk: int, coz: int, kaynak: str) -> SlaKurali:
@@ -259,30 +238,112 @@ def _sla(ilk: int, coz: int, kaynak: str) -> SlaKurali:
                      kaynak=kaynak, guven=0.95)
 
 
+# Kalkan Koruma — Ek-1 Fiyat Cetveli: (kalem, birim, birim fiyat, kapsam)
+KALKAN_CETVEL: list[tuple[str, str, int, str]] = [
+    ("Gündüz nöbeti", "saat", 780, "Hafta içi 08.00–20.00 arası planlı nöbet"),
+    ("Gece nöbeti", "saat", 860, "Hafta içi 20.00–08.00 arası planlı nöbet"),
+    ("Hafta sonu nöbeti", "saat", 940, "Cumartesi, pazar ve resmi tatillerde planlı nöbet"),
+    ("Ek devriye", "saat", 1150, "Müşterinin yazılı talebiyle, planlı nöbet dışında yapılan devriye"),
+]
+# Kasım: (kalem, kabul edilen saat, faturadaki birim fiyat). Hafta sonu satırı yanlışlıkla
+# "Ek devriye" fiyatından (1.150 TL) faturalanmış; cetvele göre 940 TL olmalı → 30 × 210 = 6.300 TL.
+KALKAN_KASIM: list[tuple[str, int, int]] = [
+    ("Gündüz nöbeti", 120, 780),
+    ("Gece nöbeti", 80, 860),
+    ("Hafta sonu nöbeti", 30, 1150),
+]
+
+
 def kalkan_koruma() -> Vaka:
-    # 50 olayın 49'u hedefte → %98
-    return _uyumlu_vaka(
-        "kalkan_koruma", "Ankara Aktarma / Kalkan Koruma — güvenlik", "Kalkan Koruma", "Güvenlik", "saat",
-        230, 800, "KK-2026-0311", date(2027, 3, 31), 30, "3.1", "10",
-        sla=_sla(10, 60, "Ana sözleşme, Madde 6.1–6.2"),
-        talepler=_talepler("KK", 50, {37}, 10, 60, "Olay kayıtları Kasım 2026"),
+    return Vaka(
+        kod="kalkan_koruma",
+        ad="Ankara Aktarma / Kalkan Koruma — güvenlik",
+        musteri="Atlas Lojistik A.Ş.",
+        tedarikci="Kalkan Koruma",
+        donem_baslangic=KASIM_BAS,
+        donem_bitis=KASIM_BIT,
+        fiyat_kurallari=[
+            FiyatKurali(kalem=k, birim=b, birim_fiyat=Decimal(f), kaynak=f"Ek-1 Fiyat Cetveli, Satır {i}", guven=0.97)
+            for i, (k, b, f, _) in enumerate(KALKAN_CETVEL, start=1)
+        ],
+        sla_kurallari=[_sla(10, 60, "Ana sözleşme, Madde 6.1–6.2")],
+        sure_alanlari=_sure(date(2027, 3, 31), 30, "10"),
+        fatura_satirlari=[
+            FaturaSatiri(kalem=k, miktar=Decimal(m), birim="saat", birim_fiyat=Decimal(f), donem_baslangic=KASIM_BAS,
+                         donem_bitis=KASIM_BIT, kaynak=f"Fatura KK-2026-0311, satır {i}", guven=0.98)
+            for i, (k, m, f) in enumerate(KALKAN_KASIM, start=1)
+        ],
+        kabul_kayitlari=[
+            KabulKaydi(kalem=k, miktar=Decimal(m), baslangic=KASIM_BAS, bitis=KASIM_BIT,
+                       onaylayan="Selin Öztürk (Ankara Aktarma)", durum="onayli",
+                       kaynak=f"Nöbet çizelgesi Kasım 2026, satır {i}", guven=0.97)
+            for i, (k, m, _) in enumerate(KALKAN_KASIM, start=1)
+        ],
+        # 50 olayın 49'u hedefte → birleşik %98
+        destek_talepleri=_talepler("KK", 50, {37}, 10, 60, "Olay kayıtları Kasım 2026"),
     )
+
+
+# Mavi Sofra — haftalık öğün sayımı: (başlangıç günü, bitiş günü, öğün)
+MAVI_SOFRA_FIYAT = 205
+MAVI_SOFRA_HAFTALAR: list[tuple[int, int, int]] = [(1, 8, 520), (9, 15, 495), (16, 22, 510), (23, 30, 525)]
 
 
 def mavi_sofra() -> Vaka:
-    return _uyumlu_vaka(
-        "mavi_sofra", "Gebze Depo / Mavi Sofra Yemek — personel yemeği", "Mavi Sofra Yemek", "Personel yemeği",
-        "öğün", 2050, 47, "MS-2026-1102", date(2027, 6, 30), 30, "4.2", "12",
+    toplam = sum(o for _, _, o in MAVI_SOFRA_HAFTALAR)
+    return Vaka(
+        kod="mavi_sofra",
+        ad="Gebze Depo / Mavi Sofra Yemek — personel yemeği",
+        musteri="Atlas Lojistik A.Ş.",
+        tedarikci="Mavi Sofra Yemek",
+        donem_baslangic=KASIM_BAS,
+        donem_bitis=KASIM_BIT,
+        fiyat_kurallari=[FiyatKurali(kalem="Personel yemeği", birim="öğün", birim_fiyat=Decimal(MAVI_SOFRA_FIYAT),
+                                     kaynak="Ana sözleşme, Madde 4.2", guven=0.97)],
+        sure_alanlari=_sure(date(2027, 6, 30), 30, "12"),
+        fatura_satirlari=[FaturaSatiri(kalem="Personel yemeği", miktar=Decimal(toplam), birim="öğün",
+                                       birim_fiyat=Decimal(MAVI_SOFRA_FIYAT), donem_baslangic=KASIM_BAS,
+                                       donem_bitis=KASIM_BIT, kaynak="Fatura MS-2026-1102, satır 1", guven=0.98)],
+        kabul_kayitlari=[
+            KabulKaydi(kalem="Personel yemeği", miktar=Decimal(o), baslangic=date(2026, 11, b), bitis=date(2026, 11, s),
+                       onaylayan="Mert Doğan (Gebze Depo)", durum="onayli",
+                       kaynak=f"Öğün sayım tablosu Kasım 2026, satır {i}", guven=0.97)
+            for i, (b, s, o) in enumerate(MAVI_SOFRA_HAFTALAR, start=1)
+        ],
     )
 
 
+# Hızlı Ekip — fiyat tablosu (sözleşme Madde 3.1) ve Kasım teslimatları: (kalem, adet, birim fiyat)
+HIZLI_EKIP_KASIM: list[tuple[str, int, int]] = [("Standart teslimat", 387, 140), ("Acil teslimat", 25, 260)]
+
+
 def hizli_ekip() -> Vaka:
-    # 25 teslimatın 24'ü zamanında → %96
-    return _uyumlu_vaka(
-        "hizli_ekip", "Merkez Ofis / Hızlı Ekip Kurye — kurye", "Hızlı Ekip Kurye", "Kurye", "teslimat",
-        412, 100, "HE-2026-0877", date(2027, 12, 31), 30, "3.1", "9",
-        sla=_sla(30, 180, "Ana sözleşme, Madde 5.1"),
-        talepler=_talepler("HE", 25, {12}, 30, 180, "Teslimat kayıtları Kasım 2026"),
+    return Vaka(
+        kod="hizli_ekip",
+        ad="Merkez Ofis / Hızlı Ekip Kurye — kurye",
+        musteri="Atlas Lojistik A.Ş.",
+        tedarikci="Hızlı Ekip Kurye",
+        donem_baslangic=KASIM_BAS,
+        donem_bitis=KASIM_BIT,
+        fiyat_kurallari=[
+            FiyatKurali(kalem=k, birim="teslimat", birim_fiyat=Decimal(f), kaynak="Ana sözleşme, Madde 3.1", guven=0.97)
+            for k, _, f in HIZLI_EKIP_KASIM
+        ],
+        sla_kurallari=[_sla(30, 180, "Ana sözleşme, Madde 5.1–5.2")],
+        sure_alanlari=_sure(date(2027, 12, 31), 30, "9"),
+        fatura_satirlari=[
+            FaturaSatiri(kalem=k, miktar=Decimal(m), birim="teslimat", birim_fiyat=Decimal(f), donem_baslangic=KASIM_BAS,
+                         donem_bitis=KASIM_BIT, kaynak=f"Fatura HE-2026-0877, satır {i}", guven=0.98)
+            for i, (k, m, f) in enumerate(HIZLI_EKIP_KASIM, start=1)
+        ],
+        kabul_kayitlari=[
+            KabulKaydi(kalem=k, miktar=Decimal(m), baslangic=KASIM_BAS, bitis=KASIM_BIT,
+                       onaylayan="Ebru Koç (Merkez Ofis BT)", durum="onayli",
+                       kaynak=f"Teslimat kabul özeti Kasım 2026, satır {i}", guven=0.97)
+            for i, (k, m, _) in enumerate(HIZLI_EKIP_KASIM, start=1)
+        ],
+        # Yalnızca acil gönderiler SLA'ya tabidir: 25 acil teslimatın 24'ü zamanında → %96
+        destek_talepleri=_talepler("HE", 25, {12}, 30, 180, "Acil teslimat kayıtları Kasım 2026"),
     )
 
 

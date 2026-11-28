@@ -1,0 +1,6 @@
+{
+  "etiket": "cikar:vaka2_atlas_parlak/ek_protokol_1.pdf:0",
+  "model": "anthropic/claude-sonnet-4.6",
+  "icerik": "{\n  \"fiyat_kurallari\": [\n    {\n      \"kalem\": \"Temizlik\",\n      \"birim\": \"vardiya\",\n      \"birim_fiyat\": 920,\n      \"gecerlilik_baslangic\": \"2026-11-16\",\n      \"gecerlilik_bitis\": null,\n      \"degistirdigi_madde\": \"Ana sözleşme, Madde 5.1\",\n      \"kaynak\": \"ek_protokol_1.pdf, Madde 1\",\n      \"guven\": 0.95\n    }\n  ],\n  \"sla_kurallari\": [],\n  \"sure_alanlari\": [],\n  \"yukumlulukler\": [],\n  \"fatura_satirlari\": [],\n  \"kabul_kayitlari\": [],\n  \"destek_talepleri\": []\n}",
+  "arac_cagrilari": []
+}
