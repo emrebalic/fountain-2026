@@ -23,7 +23,7 @@ uv run streamlit run app/streamlit_app.py
 - Uygulama açılışta beş tedarikçinin faturalarını hazır yükler: NetOrbit, Parlak Tesis, Kalkan Koruma (fiyat cetveli), Mavi Sofra ve Hızlı Ekip. Hepsinin belgeleri `data/<vaka>/` altında gerçek PDF / görsel dosyalardır, önbellekteki LLM çıkarımıyla okunur ve aynı motordan geçer. Belgeye tıklanınca orijinali açılır.
 - Kullanıcı (persona) sağ üstten veya adres çubuğundan seçilir: `?k=AA` Ahmet Aksoy (Muhasebe), `?k=KY` Kerem Yalçın (Satın Alma), `?k=CE` Can Ersoy ve `?k=ZA` Zeynep Arslan (iş sahipleri).
 - Demo tarihi `DEMO_TODAY` (varsayılan 2026-11-28); kalan gün hesabı buna göre yapılır.
-- Sol menüdeki **Demoyu baştan başlat** demo durumunu (`data/state/`) ve yüklenen belgeleri (`data/<vaka>/yuklenen/`) temizler.
+- Sağ üstteki kullanıcı menüsündeki **Demoyu sıfırla** demo durumunu (`data/state/`) ve yüklenen belgeleri (`data/<vaka>/yuklenen/`) temizler.
 
 ## Demo akışı (SPEC §9)
 

@@ -1,7 +1,9 @@
 """Tasarım sistemi: renkler, CSS ve küçük HTML yardımcıları.
 
 Dil: Linear tabanlı, Stripe dokunuşlu sade arayüz. Beyaz ve çok açık gri zemin, koyu lacivert ana renk,
-mor yalnızca yapay zekâ çıktıları için, kırmızı risk, turuncu yaklaşan tarih, yeşil onaylı / uyumlu.
+mor yalnızca yapay zekâ çıktıları için. Durum renkleri: kırmızı kritik (30 gün içinde son tarih, SLA ihlali),
+turuncu uyarı (faturada fark, inceleme, çakışma, 90 gün içinde son tarih), mavi beklemede (insan cevabı / onayı),
+yeşil onaylı / uyumlu.
 Tablolar sık satırlı, rakamlar sağa hizalı ve eşit genişlikli; köşeler 6 px.
 """
 
@@ -21,6 +23,7 @@ TONLAR = {
     "risk": ("#B42318", "#FEF3F2", "#D92D20"),
     "yakin": ("#B54708", "#FFFAEB", "#F79009"),
     "ok": ("#067647", "#ECFDF3", "#17B26A"),
+    "bekle": ("#175CD3", "#EFF8FF", "#2E90FA"),
     "yz": ("#5925DC", "#F4F3FF", "#7A5AF8"),
     "ana": ("#1E2A4F", "#EEF1F8", "#1E2A4F"),
     "gri": ("#475467", "#F2F4F7", "#98A2B3"),
@@ -103,6 +106,7 @@ div[class*="st-key-tsat_"] [data-testid="stMarkdownContainer"] p{margin:0;}
 .m-td.sag{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .m-sayi{white-space:nowrap;}
 .m-ikincil{display:block;font-size:12px;color:var(--soluk);font-weight:400;}
+.m-tek{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 div[class*="st-key-tsat_"] [data-testid="stPageLink"] a{padding:6px 0;min-height:0;background:none !important;}
 div[class*="st-key-tsat_"] [data-testid="stPageLink"] a span{font-size:13.5px;font-weight:600;color:var(--ana);white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;}
 div[class*="st-key-tsat_"] [data-testid="stPageLink"] a:hover span{text-decoration:underline;}
@@ -157,7 +161,25 @@ div[class*="st-key-tsat_"] .stButton>button{min-height:28px;padding:2px 10px;fon
 div[class*="st-key-kutu_"]{border:1px solid var(--cizgi);border-radius:6px;padding:14px 16px;background:#fff;}
 div[class*="st-key-yenikontrol"] [data-testid="stPageLink"] a{background:var(--ana);border-radius:6px;padding:4px 12px;}
 div[class*="st-key-yenikontrol"] [data-testid="stPageLink"] a span{color:#fff;font-weight:500;font-size:13.5px;}
-div[class*="st-key-kisi_secici"] [data-testid="stPopover"] button{border-radius:50%;min-height:34px;}
+/* Kullanıcı seçici: avatarlı hap düğme ve açılır kişi listesi (avatar harfleri ve rengi sayfada eklenir) */
+.st-key-kisi_secici [data-testid="stPopover"] button{border-radius:999px;min-height:36px;padding:3px 12px 3px 4px;
+  background:#fff;border:1px solid var(--cizgi);gap:8px;box-shadow:0 1px 2px rgba(16,24,40,.05);}
+.st-key-kisi_secici [data-testid="stPopover"] button:hover{background:var(--yuzey);border-color:#D0D5DD;}
+.st-key-kisi_secici [data-testid="stPopover"] button p{font-size:13.5px;font-weight:600;color:var(--yazi);}
+.st-key-kisi_secici [data-testid="stPopover"] button::before,div[class*="st-key-kisi_sec_"] button::before{
+  width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;flex-shrink:0;}
+div[class*="st-key-kisi_sec_"] button::before{width:26px;height:26px;margin-right:10px;}
+.m-kisi-bas{display:flex;gap:10px;align-items:center;min-width:260px;}
+.st-key-kisi_menu{gap:2px !important;}
+.st-key-kisi_menu button{justify-content:flex-start;padding:5px 8px;border-radius:6px;min-height:38px;}
+.st-key-kisi_menu button:hover{background:var(--yuzey);}
+.st-key-kisi_menu button > div{justify-content:space-between;flex:1;}
+.st-key-kisi_menu button > div > span{justify-content:flex-start;}
+.st-key-kisi_menu button p{font-size:13.5px;color:var(--yazi);text-align:left;}
+.st-key-kisi_sifirla button > div{justify-content:flex-start;}
+[data-testid='stPopoverBody'] hr{margin:8px 0;}
+.st-key-kisi_sifirla button p{font-size:13px;color:var(--soluk);}
 </style>
 """
 

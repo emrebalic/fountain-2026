@@ -12,7 +12,8 @@ SLA_ACIKLAMA = ("SLA (hizmet seviyesi anlaşması): sözleşmede söz verilen ya
 SLA_YOK = ("Bu sözleşmede yanıt veya çözüm süresi taahhüdü (SLA maddesi) yok. Fatura yalnızca miktar ve fiyat "
            "açısından kontrol edilir.")
 
-KOLON_TONU = {"İnceleme gerekli": "risk", "İş sahibine soruldu": "yakin", "Uyumlu": "ok", "ERP'ye gönderildi": "gri"}
+# Renk anlamı: risk = kritik, yakin = uyarı (turuncu), bekle = insan cevabı / onayı bekleniyor (mavi).
+KOLON_TONU = {"İnceleme gerekli": "yakin", "İş sahibine soruldu": "bekle", "Uyumlu": "ok", "ERP'ye gönderildi": "gri"}
 
 
 def kisa_tarih(t) -> str:
@@ -24,7 +25,7 @@ def sozlesme_durumu(d, s) -> tuple[str, str]:
     if k and k.bulgu and k.kalan_gun >= 0:
         return "Fesih kararı", "risk"
     if s.fark_net > 0:
-        return "Faturada fark", "risk"
+        return "Faturada fark", "yakin"
     if k and 0 <= k.kalan_gun <= 90:
         return "Yenileme yaklaşıyor", "yakin"
     if d.muhasebe_onayi:
@@ -80,6 +81,15 @@ def bulgu_birimi(s, b) -> str:
 
     k = bulgu_kalemi(b.id, s)
     return k.birim if k else ""
+
+
+def bulgu_tonu(b) -> str:
+    """SLA ihlali kritik (kırmızı); miktar / fiyat farkı uyarı (turuncu); onay bekleyen kanıt beklemede (mavi)."""
+    if b.tur == "sla_indirimi":
+        return "risk"
+    if b.tur == "eksik_kanit":
+        return "bekle"
+    return "yakin"
 
 
 def para_bulgulari(s) -> list:

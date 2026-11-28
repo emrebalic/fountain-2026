@@ -110,7 +110,7 @@ with st.sidebar:
         with menu, st.container(key=f"nav_{anahtar}"):
             nav.link(anahtar, etiket, icon=ikon)
         if sayi:
-            renk = "#B42318" if anahtar in ("faturalar", "kritik") else "#1E2A4F"
+            renk = {"kritik": "#B42318", "faturalar": "#B54708"}.get(anahtar, "#175CD3")
             sayac_css.append(f'.st-key-nav_{anahtar} a::after{{content:"{sayi}";color:{renk};}}')
     # Etkin menü öğesi: ayrıntı sayfalarında üst sayfa vurgulanır (fatura → Faturalar vb.).
     aktif_anahtar = next((k for k, p in SAYFALAR.items() if p is aktif or p.url_path == aktif.url_path), "")
@@ -122,12 +122,6 @@ with st.sidebar:
         f'<div class="m-proje"><i style="background:{p.renk}"></i>{h.e(p.ad)}</div>' for p in PROJELER.values()))
     st.write("")
     st.caption(f"{config.demo_today():%d.%m.%Y}")
-    with st.popover("Demoyu baştan başlat", width="stretch"):
-        st.write("Tüm sorular, cevaplar, onaylar ve yüklenen belgeler silinir; faturalar ilk hâline döner.")
-        if st.button("Evet, sıfırla", key="sifirla", type="primary", width="stretch"):
-            portfolio.sifirla_hepsi()
-            h.bildir("Demo baştan başlatıldı.")
-            st.rerun()
 
 # ---------------- Üst çubuk: arama ve kullanıcı ----------------
 
@@ -136,20 +130,52 @@ def _ara():
     st.session_state["_arama_git"] = True
 
 
-c_ara, _, c_kisi = st.columns([5, 3.6, 1.2], vertical_alignment="center")
+@st.dialog("Demoyu sıfırla")
+def _sifirla_onayi():
+    st.write("Tüm sorular, cevaplar, onaylar ve yüklenen belgeler silinir; faturalar ilk hâline döner.")
+    c1, c2 = st.columns(2)
+    if c1.button("Vazgeç", width="stretch", key="sifirla_vazgec"):
+        st.rerun()
+    if c2.button("Sıfırla", type="primary", width="stretch", key="sifirla"):
+        portfolio.sifirla_hepsi()
+        h.bildir("Demo baştan başlatıldı.")
+        st.rerun()
+
+
+def _kisi_avatari_css(secici: str, kod: str) -> str:
+    renk = KISILER[kod].renk
+    return (f'{secici} button::before{{content:"{kod}";background:{renk}1F;color:{renk};}}')
+
+
+c_ara, _, c_kisi = st.columns([5, 2.4, 2.6], vertical_alignment="center")
 with c_ara:
     st.text_input("Ara", placeholder="Ara: tedarikçi, fatura no, sözleşme maddesi, belge, kişi (Enter)",
                   label_visibility="collapsed", key="arama_kutusu", on_change=_ara)
-with c_kisi, st.container(key="kisi_secici"):
-    with st.popover(KISILER[kisi].ad.split()[0], help=f"{KISILER[kisi].ad} · {KISILER[kisi].unvan}", width="stretch"):
-        st.markdown("**Kullanıcı değiştir**")
-        secim = st.radio("Kullanıcı", PERSONALAR, index=PERSONALAR.index(kisi), label_visibility="collapsed",
-                         format_func=lambda k: f"{KISILER[k].ad} · {KISILER[k].unvan}")
-        if secim != kisi:
-            st.session_state["kisi"] = secim
-            st.query_params.clear()
-            st.query_params["k"] = secim
-            nav.git("onaylarim" if KISILER[secim].rol == "İş sahibi" else "genel")
+with c_kisi, st.container(key="kisi_secici", horizontal_alignment="right"):
+    ben = KISILER[kisi]
+    css = [_kisi_avatari_css(".st-key-kisi_secici [data-testid='stPopover']", kisi)]
+    with st.popover(ben.ad, width="content"):
+        h.yaz(f'<div class="m-kisi-bas">{h.avatar(kisi, 36)}<div><b>{h.e(ben.ad)}</b>'
+              f'<span class="m-ikincil">{h.e(ben.unvan)} · {h.e(ben.rol)}</span></div></div>'
+              '<div class="m-menu-bas" style="margin:10px 2px 4px">Demo kullanıcısını değiştir</div>')
+        with st.container(key="kisi_menu"):
+            for k in PERSONALAR:
+                kk = KISILER[k]
+                css.append(_kisi_avatari_css(f".st-key-kisi_sec_{k}", k))
+                with st.container(key=f"kisi_sec_{k}"):
+                    if st.button(f"{kk.ad} · {kk.unvan}", key=f"kisi_btn_{k}", type="tertiary", width="stretch",
+                                 icon=":material/check:" if k == kisi else None, icon_position="right"):
+                        if k != kisi:
+                            st.session_state["kisi"] = k
+                            st.query_params.clear()
+                            st.query_params["k"] = k
+                            nav.git("onaylarim" if kk.rol == "İş sahibi" else "genel")
+        st.divider()
+        with st.container(key="kisi_sifirla"):
+            if st.button("Demoyu sıfırla", icon=":material/restart_alt:", type="tertiary", key="sifirla_ac",
+                         help="Sunum öncesi demoyu ilk hâline döndürür"):
+                _sifirla_onayi()
+    st.markdown(f"<style>{''.join(css)}</style>", unsafe_allow_html=True)
 
 if st.session_state.pop("_arama_git", False) and st.session_state.get("arama_kutusu", "").strip():
     st.session_state["son_arama"] = st.session_state["arama_kutusu"].strip()

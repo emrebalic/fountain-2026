@@ -259,17 +259,18 @@ Kasım 2026 dönemi, demo tarihi 28.11.2026.
 ## 7. Arayüz (Streamlit)
 
 **Tasarım:** Linear tabanlı, Stripe dokunuşlu sade arayüz. Beyaz ve çok açık gri zemin; ana renk koyu lacivert;
-yapay zekâ çıktıları (açıklama, soru taslağı, madde önerisi) mor; risk kırmızı; yaklaşan son tarih turuncu; onaylı /
-uyumlu yeşil. Inter fontu (yoksa sistem fontu), 6 px köşeler, ince gri çizgiler, sık satırlı tablolar, sağa hizalı
+yapay zekâ çıktıları (açıklama, soru taslağı, madde önerisi) mor. Durum renkleri: kırmızı kritik (30 gün içinde son
+tarih, SLA ihlali), turuncu uyarı (faturada fark, inceleme gerekli, çakışma, 90 gün içinde son tarih), mavi beklemede
+(iş sahibi cevabı / insan onayı), yeşil onaylı / uyumlu. Inter fontu (yoksa sistem fontu), 6 px köşeler, ince gri çizgiler, sık satırlı tablolar, sağa hizalı
 eşit genişlikli rakamlar. **Emoji kullanılmaz.** Avatar yalnızca onay veren kişide gösterilir.
 
 **Gezinme:** Linear tarzı kompakt sol menü (`st.navigation` + `st.page_link`); tıklamada sayfa yenilenmez. Ayrıntı
-görünümleri ayrı sayfalardır (fatura, sözleşme, tedarikçi). Kullanıcı (persona) sağ üstten seçilir; adreste `?k=` ile
-taşınır. Üstteki arama kutusu tedarikçi, fatura / sözleşme no, sözleşme maddesi, bulgu, belge ve kişide arar.
+görünümleri ayrı sayfalardır (fatura, sözleşme, tedarikçi). Kullanıcı (persona) sağ üstteki avatarlı menüden seçilir; adreste `?k=` ile
+taşınır. "Demoyu sıfırla" aynı menünün altında, onay penceresiyle. Üstteki arama kutusu tedarikçi, fatura / sözleşme no, sözleşme maddesi, bulgu, belge ve kişide arar.
 
 Sayfalar:
 
-1. **Genel bakış:** üstte sözleşme istatistikleri, ortada sözleşme tablosu, sağda tespitler (riskler, yaklaşan tarihler, yükümlülükler).
+1. **Genel bakış:** üstte sözleşme istatistikleri, altında yan yana üç tespit kartı (riskler, yaklaşan tarihler, yükümlülükler), en altta tam genişlikte sözleşme tablosu.
 2. **Faturalar:** durum gruplarına ayrılmış tablo; **Yeni kontrol** düğmesi ve yanında ne işe yaradığını anlatan "?" yalnızca burada ve fatura ayrıntısında.
 3. **Fatura ayrıntısı:** tutar şeridi; miktar / fiyat / SLA bulguları ayrı satırlarda, birleşik ve hedef bazlı SLA birlikte; yapay zekâ açıklaması; kodla hesap dökümü; belgeler (tıklanınca orijinali); çıkarılan alanlar (belirsizler sarı, onay düğmesiyle); takip ajanı; Muhasebe kararı.
 4. **Sözleşmeler / sözleşme ayrıntısı:** kurallar alt alta tablo (madde, konu, kural, değer, kaynak, güven, durum); çakışan maddeler yan yana; sözleşme belgeleri.

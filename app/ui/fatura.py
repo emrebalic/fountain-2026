@@ -40,7 +40,7 @@ def bulgu_html(d, s, b) -> str:
     m = mesaj_durumu(d, b.id)
     durum = ""
     if m and m.durum == "gonderildi":
-        durum = h.etiket("İş sahibine soruldu", "yakin")
+        durum = h.etiket("İş sahibine soruldu", "bekle")
     elif m and m.durum == "taslak":
         durum = h.etiket("Soru taslağı hazır", "yz")
     elif m and m.durum == "cevaplandi":
@@ -59,7 +59,7 @@ def bulgu_html(d, s, b) -> str:
                 f"(sözleşmedeki yöntem: {kayitlar.YONTEM.get(b.detay.get('yontem'), b.detay.get('yontem'))})</span>")
     else:
         kisa = h.e(b.aciklama)
-    ton = "yakin" if b.tur == "eksik_kanit" else "risk"
+    ton = ortak.bulgu_tonu(b)
     kaynaklar = " · ".join(h.e(h.madde_kisa(k)) for k in dict.fromkeys(b.kaynaklar))
     return h.tek(f"""<div style="padding:12px 0;border-top:1px solid #EEF0F3">
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
@@ -178,7 +178,7 @@ def takip_karti(kod, d, kisi) -> None:
     sahip = KISILER[f.sorumlu]
     with st.container(key=f"kutu_takip_{kod}"):
         durumlar = {m.durum for m in d.mesajlar}
-        etiket = ("Cevap bekleniyor", "yakin") if "gonderildi" in durumlar else ("Taslak hazır", "yz") if "taslak" in durumlar \
+        etiket = ("Cevap bekleniyor", "bekle") if "gonderildi" in durumlar else ("Taslak hazır", "yz") if "taslak" in durumlar \
             else ("Cevaplandı", "ok") if durumlar else ("Soru yok", "gri")
         h.yaz(f'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">'
               f'<b style="font-size:14px">Takip ajanı</b>{h.etiket(*etiket)}</div>'

@@ -47,7 +47,7 @@ def goster(durumlar, sonuclar, kisi) -> None:
         ("Kontrol edilen fatura", str(len(FATURALAR)), None, None),
         ("Sözleşmeyle uyumlu", str(uyumlu), None, "ok" if uyumlu else None),
         ("Yakalanan fark (net)", tl_yaz(toplam_fark), "ödeme öncesi", "risk" if toplam_fark else None),
-        ("İş sahibi cevabı bekleyen", str(soruldu), "soru", "yakin" if soruldu else None),
+        ("İş sahibi cevabı bekleyen", str(soruldu), "soru", "bekle" if soruldu else None),
     ])
 
     satirlar, gruplar = [], {}
