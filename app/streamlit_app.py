@@ -121,8 +121,7 @@ with st.sidebar:
     h.yaz('<div class="m-menu-bas">Projeler</div>' + "".join(
         f'<div class="m-proje"><i style="background:{p.renk}"></i>{h.e(p.ad)}</div>' for p in PROJELER.values()))
     st.write("")
-    st.caption(f"Demo tarihi {config.demo_today():%d.%m.%Y} · "
-               + ("önbellekten (internetsiz)" if config.use_cache() else "canlı LLM, önbellek açık"))
+    st.caption(f"{config.demo_today():%d.%m.%Y}")
     with st.popover("Demoyu baştan başlat", width="stretch"):
         st.write("Tüm sorular, cevaplar, onaylar ve yüklenen belgeler silinir; faturalar ilk hâline döner.")
         if st.button("Evet, sıfırla", key="sifirla", type="primary", width="stretch"):
