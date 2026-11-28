@@ -150,6 +150,11 @@ def vaka2() -> Vaka:
                 guven=0.96,
             ),
         ],
+        sure_alanlari=[
+            SureAlani(alan="bitis", deger=date(2027, 8, 31), kaynak="Ana sözleşme, Madde 11", guven=0.96),
+            SureAlani(alan="otomatik_yenileme_ay", deger=12, kaynak="Ana sözleşme, Madde 11", guven=0.95),
+            SureAlani(alan="fesih_ihbar_gun", deger=60, kaynak="Ana sözleşme, Madde 11", guven=0.96),
+        ],
         fatura_satirlari=[
             FaturaSatiri(
                 kalem="Temizlik",

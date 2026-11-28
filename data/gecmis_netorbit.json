@@ -1,0 +1,38 @@
+{
+  "tedarikci": "NetOrbit Bilişim",
+  "sla_hedef": "0.95",
+  "birim_fiyat": "1250",
+  "kaynak": "NetOrbit aylık SLA raporları ve hizmet kabul formları, Haziran–Kasım 2026",
+  "aylar": [
+    {
+      "ay": "2026-06",
+      "birlesik_sla": "0.97",
+      "kanitsiz_saat": "0"
+    },
+    {
+      "ay": "2026-07",
+      "birlesik_sla": "0.94",
+      "kanitsiz_saat": "0"
+    },
+    {
+      "ay": "2026-08",
+      "birlesik_sla": "0.92",
+      "kanitsiz_saat": "6"
+    },
+    {
+      "ay": "2026-09",
+      "birlesik_sla": "0.9",
+      "kanitsiz_saat": "0"
+    },
+    {
+      "ay": "2026-10",
+      "birlesik_sla": "0.88",
+      "kanitsiz_saat": "8"
+    },
+    {
+      "ay": "2026-11",
+      "birlesik_sla": "0.85",
+      "kanitsiz_saat": "12"
+    }
+  ]
+}
