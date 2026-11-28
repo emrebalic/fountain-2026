@@ -11,7 +11,7 @@ import streamlit as st
 from mutabik import portfolio, store
 from mutabik.engine.money import tl_yaz
 from mutabik.extract.extractor import belge_cikar, manifest_oku
-from mutabik.llm.client import LLMHatasi
+from mutabik.llm.client import LLMHatasi, OnbellekteYok
 from mutabik.portfolio import FATURALAR, KISILER, KONTROL_YETKILILERI, donem_adi
 
 from . import h
@@ -106,22 +106,31 @@ def goster(durumlar, kisi) -> None:
         adim_yer.markdown(h.tek(adim_html(1)), unsafe_allow_html=True)
         try:
             with st.spinner("Yapay zekâ belgeleri okuyor (kaynak + güven puanıyla)…"):
-                yeni = portfolio.durum_hazirla(kod, yeniden=True)
+                # Önce yüklenen belgeler okunur; okuma başarısız olursa mevcut sorular ve onaylar korunur.
+                ciktilar = []
                 if yuklenen:
                     man = manifest_oku(portfolio.config.DATA_DIR / kod)
                     for dosya in yuklenen:
                         with tempfile.TemporaryDirectory() as tmp:
                             yol = Path(tmp) / dosya.name
                             yol.write_bytes(dosya.getvalue())
-                            c = belge_cikar(yol, turler[dosya.name], man.kalem, man.birim)
-                        for alan in c.__dict__:
-                            getattr(yeni.vaka, alan).extend(getattr(c, alan))
-                        yeni.vaka.belgeler.append(dosya.name)
+                            ciktilar.append((dosya.name, belge_cikar(yol, turler[dosya.name], man.kalem, man.birim)))
+                yeni = portfolio.durum_hazirla(kod, yeniden=True)
+                for ad, c in ciktilar:
+                    for alan in c.__dict__:
+                        getattr(yeni.vaka, alan).extend(getattr(c, alan))
+                    yeni.vaka.belgeler.append(ad)
+                if ciktilar:
                     store.kaydet(yeni)
+        except OnbellekteYok:
+            st.error("Yüklenen belge daha önce okunmadığı için önbellekte yok; internetsiz modda yeni belge okunamaz.")
+            st.caption("Yeni belge yüklemek için .env içinde USE_CACHE=0 yapın ve uygulamayı yeniden başlatın "
+                       "(EACHLABS_API_KEY gerekir). Bu faturadaki sorular ve onaylar değiştirilmedi.")
+            return
         except LLMHatasi as e:
             st.error(f"Belgeler okunamadı. Ayrıntı: {e}")
             st.caption("İnternet bağlantısını veya .env içindeki EACHLABS_API_KEY'i kontrol edin. "
-                       "İnternetsiz demo için USE_CACHE=1 ile kayıtlı sonuçlar kullanılabilir.")
+                       "Bu faturadaki sorular ve onaylar değiştirilmedi.")
             return
         adim_yer.markdown(h.tek(adim_html(2)), unsafe_allow_html=True)
         time.sleep(0.3)
