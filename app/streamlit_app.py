@@ -12,7 +12,7 @@ from mutabik.llm.client import LLMHatasi
 from mutabik.portfolio import KISILER, MUHASEBE, ORGANIZASYON, PERSONALAR, PROJELER
 from ui import fatura, h, harita, kritik, onaylarim, pano, sozlesmeler, takvim, tedarikciler, yeni_kontrol, yenileme
 
-st.set_page_config(page_title="Mutabık", page_icon="✅", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Mutabık", layout="wide", initial_sidebar_state="expanded")
 h.css()
 h.bildirimleri_goster()
 
