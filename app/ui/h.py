@@ -28,6 +28,7 @@ TONLAR = {
 
 CSS = """
 <style>
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@800&display=swap");
 :root{--zemin:#FFFFFF;--yuzey:#F7F8FA;--cizgi:#E5E7EB;--cizgi-a:#EEF0F3;--yazi:#111827;--soluk:#6B7280;--silik:#9CA3AF;
 --ana:#1E2A4F;--ana-a:#EEF1F8;--yz:#6E56CF;--yz-a:#F6F4FE;--risk:#D92D20;--yakin:#DC6803;--ok:#067647;}
 .stApp{background:var(--zemin);}
@@ -43,7 +44,9 @@ header[data-testid="stHeader"]{display:none;}
 .st-key-menu [data-testid="stVerticalBlock"],.st-key-menu{gap:2px !important;}
 
 /* Sol menü (Linear tarzı kompakt) */
-.m-logo{font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--yazi);margin:6px 8px 2px;}
+/* Logo: assets/logo.svg ile aynı (Manrope 800, #142743, nokta #635BFF, harf aralığı -3.5/68) */
+.m-logo{font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:26px;line-height:1.1;letter-spacing:-0.0515em;color:#142743;margin:4px 8px 2px;}
+.m-logo span{color:#635BFF;}
 .m-org{font-size:12.5px;color:var(--soluk);margin:0 8px 14px;}
 .m-menu-bas{font-size:11.5px;font-weight:600;color:var(--silik);margin:16px 8px 4px;}
 [data-testid="stSidebar"] [data-testid="stPageLink"] a{padding:4px 8px;border-radius:6px;min-height:30px;}
@@ -157,6 +160,9 @@ div[class*="st-key-yenikontrol"] [data-testid="stPageLink"] a span{color:#fff;fo
 div[class*="st-key-kisi_secici"] [data-testid="stPopover"] button{border-radius:50%;min-height:34px;}
 </style>
 """
+
+
+LOGO = '<div class="m-logo">mutabık<span>.</span></div>'
 
 
 def css() -> None:

@@ -44,7 +44,7 @@ def goster(durumlar, sonuclar, kisi) -> None:
     _, orta, _ = st.columns([1, 1.3, 1])
     with orta:
         h.yaz(f'<div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px">'
-              f'<div class="m-logo" style="margin:0">Mutabık</div>{h.avatar(kisi, 32)}</div>'
+              f'<div style="margin-left:-8px">{h.LOGO}</div>{h.avatar(kisi, 32)}</div>'
               f'<div class="m-soluk">Merhaba {h.e(ben.ad)}</div>'
               f'<div class="m-h1" style="margin:2px 0 14px">{baslik}</div>')
 

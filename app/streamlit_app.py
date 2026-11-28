@@ -103,7 +103,7 @@ if is_sahibi_mi:
 
 with st.sidebar:
     ad, alt, _ = ORGANIZASYON
-    h.yaz(f'<div class="m-logo">Mutabık</div><div class="m-org">{h.e(ad)} · {h.e(alt)}</div>')
+    h.yaz(f'{h.LOGO}<div class="m-org">{h.e(ad)} · {h.e(alt)}</div>')
     sayac_css = []
     menu = st.container(key="menu")
     for anahtar, etiket, ikon, sayi in MENU:
