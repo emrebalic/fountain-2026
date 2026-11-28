@@ -14,8 +14,8 @@ Mutabık, dış kaynak hizmet faturalarını ödemeden önce sözleşmeye, hizme
 ## Teknik tercihler
 
 - Python 3.11+, paket yönetimi `uv`
-- Arayüz: Streamlit (M0–M6 bununla biter). Zaman kalırsa ikinci arayüz olarak `web/` altında Next.js + shadcn kurulur: `npx shadcn@latest init --preset b3ZzClDEum --template next`. Bu durumda Python motoru bir API (FastAPI) ile sunulur; hesaplar yine `mutabik/engine/` içinde kalır.
-- Veri modelleri: Pydantic v2; kalıcı veri: SQLite (veya demo için JSON)
+- Arayüz: Streamlit (`app/`). Tasarım kuralları `docs/SPEC.md` §7'dedir: sade Linear tarzı, tablolar, mor yalnızca yapay zekâ çıktıları için, **emoji yok**.
+- Veri modelleri: Pydantic v2; kalıcı veri: JSON (`data/state/`, sürümlü)
 - Testler: pytest. `tests/test_acceptance.py`'deki beklenen değerler `docs/SPEC.md` §6'dan gelir ve **her zaman geçmelidir.**
 - LLM sağlayıcısı ortam değişkeniyle seçilir (`LLM_PROVIDER=anthropic` veya `eachlabs`). Tüm LLM çağrıları `mutabik/llm/client.py` üzerinden geçer.
 - API anahtarları yalnızca `.env` dosyasında durur; `.env` commit edilmez.
@@ -25,4 +25,5 @@ Mutabık, dış kaynak hizmet faturalarını ödemeden önce sözleşmeye, hizme
 - Şartnamedeki kilometre taşlarını (§8) **sırayla** uygula. Bir kilometre taşı bitmeden ve testleri geçmeden sonrakine geçme.
 - Her kilometre taşından sonra kısa bir commit at.
 - Şartnamede belirsiz bir nokta varsa tahmin etme, sor.
-- Kullanıcıya görünen tüm metinler Türkçe olsun.
+- Kullanıcıya görünen tüm metinler Türkçe olsun; emoji kullanma.
+- Demo belgeleri `scripts/generate_demo_docs.py` ile `mutabik/demo_data.py`'den üretilir. Bir belgeyi değiştirince `scripts/warm_cache.py` ile önbelleği yeniden doldur.

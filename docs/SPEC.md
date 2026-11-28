@@ -1,13 +1,14 @@
 # Mutabık — Teknik şartname
 
 > Bu belge Claude Code içindir. Proje kuralları için kök dizindeki `CLAUDE.md` dosyasına bakın.
-> Tüm şirket adları ve rakamlar demo için uydurulmuş **sentetik** verilerdir.
+> Tüm şirket adları, kişiler, iletişim bilgileri ve rakamlar demo için uydurulmuş **sentetik** verilerdir.
 
 ## 1. Ürün özeti
 
 Mutabık, dış kaynak hizmeti alan şirketlerin Satın Alma ve Muhasebe ekipleri için bir yapay zekâ denetçisidir.
 
-- Sözleşmeyi, ek protokolleri, faturayı, hizmet kabulünü, saha fişlerini ve SLA (destek) kayıtlarını okur.
+- Sözleşmeyi, ek protokolleri, fiyat cetvellerini, faturayı, hizmet kabulünü, saha fişlerini ve hizmet kayıtlarını
+  (destek talebi, güvenlik olayı, teslimat) okur.
 - Faturayı ödemeden önce sözleşmeye karşı kontrol eder; miktar farkını, fiyat farkını ve uygulanmamış SLA indirimini **ayrı ayrı** bulur.
 - Kanıt eksikse iş sahibine kaynağı belirtilmiş bir soru yazar, cevabı okur ve hesabı yeniden çalıştırır.
 - Sözleşmeler arasındaki çakışmaları ve yaklaşan kritik tarihleri (fesih bildirimi, otomatik yenileme) uyarır.
@@ -15,120 +16,146 @@ Mutabık, dış kaynak hizmeti alan şirketlerin Satın Alma ve Muhasebe ekipler
 
 **Temel ilke:** Yapay zekâ okur ve yorumlar, kod hesaplar, insan onaylar.
 
+**Örnek şirket:** Atlas Lojistik A.Ş. (müşteri). Üç projesi (Merkez Ofis, Gebze Depo, Ankara Aktarma) ve beş hizmet
+tedarikçisi vardır (§5).
+
 **Roller:**
 
-| Rol | Ne yapar | Onay yetkisi |
-|---|---|---|
-| İş sahibi | Ajanın sorularını cevaplar, belirsiz kayıtları doğrular | Hizmetin gerçekten alındığı |
-| Satın Alma | Tedarikçi performansını, fesih ve yenileme tarihlerini, madde önerilerini görür | Yenileme / fesih kararı |
-| Muhasebe | Fatura farklarını ve kanıtları görür | Fatura onayı / düzeltme faturası talebi |
+| Rol | Demo kişisi | Ne yapar | Onay yetkisi |
+|---|---|---|---|
+| İş sahibi | Can Ersoy, Zeynep Arslan (ve diğer proje sorumluları) | Ajanın sorularını cevaplar, belirsiz kayıtları doğrular | Hizmetin gerçekten alındığı |
+| Satın Alma | Kerem Yalçın | Tedarikçi performansını, fesih ve yenileme tarihlerini, madde önerilerini görür | Yenileme / fesih kararı |
+| Muhasebe | Ahmet Aksoy | Fatura farklarını ve kanıtları görür | Fatura onayı / düzeltme faturası talebi |
+
+Muhasebe ve Satın Alma yeni kontrol başlatabilir ve belirsiz sözleşme alanlarını onaylayabilir.
 
 ## 2. Mimari
 
 ```
-Belgeler (PDF, görüntü)
+Belgeler (PDF, taranmış görüntü)
    │
    ▼
-[1] Okuma ve çıkarma — LLM ──► yapılandırılmış JSON (kaynak + güven ile)
+[1] Okuma ve çıkarma — LLM ──► yapılandırılmış JSON (kaynak + güven + belge dosyası ile)
    │
    ▼
-[2] Veri katmanı — Pydantic modelleri + SQLite/JSON
+[2] Veri katmanı — Pydantic modelleri + JSON durum dosyaları (data/state/)
    │
    ▼
-[3] Hesap motoru — saf Python, Decimal (fiyat dilimi, miktar, SLA, KDV, tarih, çakışma)
+[3] Hesap motoru — saf Python, Decimal (fiyat dilimi, kalem bazında miktar ve fiyat, SLA, KDV, tarih, çakışma)
    │
    ├──► Açıklama — LLM (bulguyu kaynakla Türkçe anlatır)
    ├──► Takip ajanı — LLM + tool use (eksik kanıtı sorar, cevapla yeniden hesaplar)
-   ├──► Yenileme maddesi önerisi — LLM (geçmiş sapmalardan madde taslağı)
-   └──► (opsiyonel) Belgelerle sohbet — LLM, tüm vaka belgeleri bağlamda
+   └──► Yenileme maddesi önerisi — LLM (geçmiş sapmalardan madde taslağı)
    │
    ▼
-[4] İnsan onayı — Streamlit, rol bazlı ekranlar
+[4] İnsan onayı — Streamlit, kişiye (role) göre ekranlar
 ```
 
-### Önerilen repo yapısı
+Bir vakanın tüm belgeleri modelin bağlamına sığar; RAG ve vektör veritabanı kullanılmaz (§10).
+
+### Repo yapısı
 
 ```
 fountain-2026/
-├── CLAUDE.md
-├── README.md
-├── pyproject.toml
-├── .env.example
+├── CLAUDE.md, README.md, pyproject.toml, .env.example
 ├── docs/SPEC.md
 ├── data/
-│   ├── vaka1_atlas_netorbit/
-│   ├── vaka2_yildiz_parlak/
-│   └── gecmis_netorbit.json
-├── scripts/generate_demo_docs.py
+│   ├── vaka1_atlas_netorbit/      # her vaka: vaka.json (manifest) + belgeler
+│   ├── vaka2_atlas_parlak/
+│   ├── kalkan_koruma/
+│   ├── mavi_sofra/
+│   ├── hizli_ekip/
+│   ├── gecmis_netorbit.json       # 6 aylık geçmiş
+│   ├── cache/                     # LLM yanıtları (internetsiz demo)
+│   └── state/                     # demo durumu (commit edilmez)
+├── scripts/
+│   ├── generate_demo_docs.py      # belgeleri demo_data.py'deki rakamlardan üretir
+│   ├── warm_cache.py              # önbelleği canlı LLM ile doldurur
+│   └── offline_prova.py           # USE_CACHE=1 ile demo provası
 ├── mutabik/
-│   ├── models.py            # Pydantic modelleri
-│   ├── llm/client.py        # sağlayıcı soyutlaması (anthropic / eachlabs)
-│   ├── extract/             # belge → JSON
-│   ├── engine/              # saf Python hesaplar
-│   │   ├── pricing.py       # tarih dilimine göre fiyat
-│   │   ├── invoice_check.py # miktar ve fiyat farkı
-│   │   ├── sla.py           # birleşik ve hedef bazlı SLA
-│   │   ├── deadlines.py     # fesih / yenileme tarihleri, kalan gün
-│   │   ├── conflicts.py     # belgeler arası çelişki
-│   │   └── history.py       # eğilim ve tekrar sıklığı
-│   ├── explain.py
-│   ├── agent/               # takip ajanı ve araçları
-│   ├── renewal.py           # yenileme maddesi önerisi
-│   └── store.py             # SQLite/JSON kalıcılık
-├── app/streamlit_app.py
+│   ├── models.py                  # Pydantic modelleri
+│   ├── demo_data.py               # demo verisinin yapılandırılmış hâli (testlerin ve belgelerin kaynağı)
+│   ├── portfolio.py               # şirket, projeler, kişiler, faturalar, belgeler, yüklemeler
+│   ├── store.py                   # vaka durumu (JSON), sürümlü
+│   ├── config.py                  # ortam ayarları, DEMO_TODAY
+│   ├── llm/client.py              # sağlayıcı soyutlaması + önbellek
+│   ├── extract/                   # belge → JSON (istemler, okuyucu, çıkarıcı)
+│   ├── engine/                    # saf Python hesaplar
+│   │   ├── money.py               # Decimal, KDV, biçimleme
+│   │   ├── pricing.py             # tarih dilimine göre fiyat
+│   │   ├── invoice_check.py       # kalem bazında miktar ve fiyat farkı
+│   │   ├── sla.py                 # birleşik ve hedef bazlı SLA
+│   │   ├── deadlines.py           # fesih / yenileme tarihleri, kalan gün
+│   │   ├── conflicts.py           # belgeler arası çelişki
+│   │   ├── history.py             # eğilim ve tekrar sıklığı
+│   │   └── summary.py             # bir vakanın tüm hesabı
+│   ├── explain.py, renewal.py
+│   └── agent/                     # takip ajanı ve araçları
+├── app/
+│   ├── streamlit_app.py           # gezinme, sol menü, üst çubuk
+│   └── ui/                        # sayfalar ve tasarım sistemi (h.py)
 └── tests/
-    ├── test_engine.py
-    └── test_acceptance.py
 ```
 
-## 3. Veri modelleri (öneri; alan adları değiştirilebilir)
+## 3. Veri modelleri
 
-Her çıkarılan alan şu sarmalayıcıyla tutulur:
+Belgeden çıkarılan her kayıt `KaynakliKayit`tan türer:
 
 ```python
-class Kaynakli(BaseModel, Generic[T]):
-    deger: T
-    kaynak: str          # örn. "Ek Protokol 1, Madde 2" veya "Saha fişi, satır 3"
+class KaynakliKayit(BaseModel):
+    kaynak: str          # örn. "Ek Protokol 1, Madde 1" veya "Ek-1 Fiyat Cetveli, Satır 3"
     guven: float         # 0–1; < 0.8 ise belirsiz
     belirsiz: bool = False
+    insan_onayi: bool = False
+    onaylayan: str | None = None
+    belge: str | None = None   # kaydın okunduğu dosya; LLM değil kod doldurur
 ```
 
-Ana kurallar (sözleşme ve ek protokollerden çıkarılır):
+Kurallar (sözleşme, ek protokol ve fiyat cetvelinden):
 
-- `FiyatKurali`: kalem, birim (saat / vardiya), birim_fiyat, gecerlilik_baslangic, gecerlilik_bitis
-- `SlaKurali`: hedefler (ilk_yanit_dk, cozum_dk), hedef_oran, **hesaplama_yontemi** (`birlesik` | `hedef_bazli` | `belirsiz`), donem (aylık), ceza_kademeleri
-- `SureKurali`: baslangic, bitis, otomatik_yenileme_ay, fesih_ihbar_gun
-- `Yukumluluk`: kim, ne, son_tarih (görev takibi için)
+- `FiyatKurali`: kalem, birim, birim_fiyat, gecerlilik_baslangic, gecerlilik_bitis, degistirdigi_madde
+- `SlaKurali`: ilk_yanit_dk, cozum_dk, hedef_oran, **hesaplama_yontemi** (`birlesik` | `hedef_bazli` | `belirsiz`), donem (aylık), ceza_kademeleri
+- `SureAlani`: alan (`baslangic` | `bitis` | `otomatik_yenileme_ay` | `fesih_ihbar_gun`), deger, degistirdigi_madde. Çakışma bu düzeyde aranır; çözülmüş hâli `SureKurali`dır.
+- `Yukumluluk`: kim, ne, son_tarih
 - Ek protokol, açıkça değiştirdiği maddeyi belirtir (`degistirdigi_madde`); çakışma çözümünde kullanılır.
 
 Kanıtlar:
 
-- `FaturaSatiri`: kalem, miktar, birim_fiyat, donem
-- `KabulKaydi`: kalem, miktar, tarih aralığı, onaylayan, durum (`onayli` | `belirsiz`)
-- `DestekTalebi`: id, acilis, ilk_yanit, cozum (zaman damgaları)
+- `FaturaSatiri`: kalem, miktar, birim, birim_fiyat, donem_baslangic, donem_bitis
+- `KabulKaydi`: kalem, miktar, baslangic, bitis, onaylayan, durum (`onayli` | `belirsiz`)
+- `DestekTalebi`: id, acilis, ilk_yanit, cozum. Güvenlik olayı ve acil teslimat kayıtları da bu modelle tutulur
+  (ilk yanıt = ilk müdahale / kuryenin alımı, çözüm = kapanış / teslim).
 
 Çıktılar:
 
-- `Bulgu`: tur (`miktar_farki` | `fiyat_farki` | `sla_indirimi` | `cakisma` | `kritik_tarih` | `eksik_kanit`), tutar_net, aciklama, kaynaklar, durum
-- `TakipMesaji`: alici_rol, soru, kaynaklar, durum (`taslak` | `gonderildi` | `cevaplandi`), cevap
+- `Bulgu`: tur (`miktar_farki` | `fiyat_farki` | `sla_indirimi` | `cakisma` | `kritik_tarih` | `eksik_kanit`), tutar_net, aciklama, kaynaklar, detay, durum
+- `TakipMesaji`: alici_rol, soru, kaynaklar, durum (`taslak` | `gonderildi` | `cevaplandi`), cevap, acik_karar
+
+Vaka manifesti (`data/<vaka>/vaka.json`): müşteri, tedarikçi, **kalemler** (ad + birim listesi), dönem ve belgeler
+(dosya, tür, görünen ad). Belge türleri: `sozlesme`, `ek_protokol`, `fiyat_cetveli`, `fatura`, `kabul`, `destek`,
+`hizmet_kayitlari`, `saha_fisi`.
 
 ## 4. Bileşenlerin davranışı
 
 ### 4.1 Okuma ve çıkarma (LLM)
-- Girdi: PDF (metin) veya görüntü (taranmış / el yazılı fiş).
-- Çıktı: §3'teki şemaya uyan JSON. Modelden **sadece JSON** iste ve Pydantic ile doğrula; doğrulama başarısızsa bir kez yeniden dene.
+- Girdi: PDF (metin) veya görüntü (taranmış / el yazılı fiş). PDF `pypdf` ile sayfa numaralı metne çevrilir.
+- Çıktı: §3'teki şemaya uyan JSON. Modelden **sadece JSON** istenir ve Pydantic ile doğrulanır; doğrulama başarısızsa bir kez yeniden denenir.
+- Kalem adları manifestteki listeden seçilir. Tek kalemli vakalarda istem metni değişmez (önbellek geçerli kalır);
+  çok kalemli vakalarda model her satırı anlamca eşleşen kaleme bağlar.
+- Uzun kayıt listeleri (`hizmet_kayitlari`, 50+ satır) için çıktı sınırı genişletilir.
 - El yazısı veya okunaksız alanlar `guven < 0.8` ile döner ve `belirsiz=True` olur.
 - SLA hesaplama yöntemi sözleşmede açık değilse `hesaplama_yontemi="belirsiz"` döner. **Tahmin etme.**
-- Sağlayıcı PDF'i doğrudan okuyamıyorsa `pypdf` ile metne çevirip gönder.
 
 ### 4.2 Hesap motoru (saf Python)
 - **Fiyat dilimi:** Bir dönemde birden fazla fiyat geçerliyse dönemi tarihlere göre böl; her dilime o tarihte geçerli fiyatı uygula.
-- **Miktar farkı ve fiyat farkı ayrı hesaplanır.**
-- **SLA:** Hem hedef bazlı oranları (ilk yanıt, çözüm) hem birleşik oranı (bir talep ancak tüm hedefleri tutarsa başarılı) hesapla. Bulguda sözleşmenin belirttiği yöntemi kullan; ekranda ikisini birlikte göster.
+- **Kalem bazında kontrol:** Her fatura kalemi kendi kabul kayıtları ve fiyat kurallarıyla ayrı kontrol edilir.
+- **Miktar farkı ve fiyat farkı ayrı hesaplanır.** Fiyat farkının iki türü vardır: yeni fiyat yürürlükten önce
+  uygulanmış (`dilim`) veya faturadaki fiyat sözleşme / cetveldeki fiyattan farklı (`yanlis_fiyat`).
+- **SLA:** Hem hedef bazlı oranları (ilk yanıt, çözüm) hem birleşik oranı (bir kayıt ancak tüm hedefleri tutarsa başarılı) hesapla. Bulguda sözleşmenin belirttiği yöntemi kullan; ekranda ikisini birlikte göster.
 - **İndirim:** SLA oranı hedefin altındaysa ilgili ceza kademesini net hizmet bedeline uygula.
 - **KDV:** %20, nete uygulanır.
 - **Belirsiz kanıt** onaylanana kadar kabul miktarına eklenmez.
-- **Kritik tarih:** son_bildirim = bitis − fesih_ihbar_gun; kalan_gun = son_bildirim − bugün. `bugun` parametre olarak verilir (test edilebilirlik için).
+- **Kritik tarih:** son_bildirim = bitis − fesih_ihbar_gun; kalan_gun = son_bildirim − bugün. `bugun` parametre olarak verilir.
 - **Çakışma:** Aynı kural için belgeler farklı değer veriyorsa bulgu üret. Ek protokol ana maddeyi açıkça değiştiriyorsa ek protokolün değeri geçerlidir, ama çakışma yine kaynaklarıyla gösterilir.
 - **Geçmiş:** En az 6 aylık veri yoksa "eğilim için veri yetersiz" döndür.
 
@@ -137,7 +164,7 @@ Bulgu JSON'unu alır, kısa ve kaynak gösteren Türkçe bir açıklama yazar. *
 
 ### 4.4 Takip ajanı (LLM + tool use)
 - Araçlar: `bulgulari_getir`, `mesaj_taslagi_yaz`, `gelen_kutusuna_gonder`, `cevabi_oku`, `kabul_kaydini_guncelle`, `yeniden_hesapla`.
-- Akış: eksik kanıt bulgusu → soru taslağı → **insan "Gönder"e basar** → iş sahibi gelen kutusunda (uygulama içi) cevap → ajan cevabı yorumlar → kabul kaydı güncellenir → yeniden hesap.
+- Akış: eksik kanıt bulgusu → soru taslağı → **insan "Gönder"e basar** → iş sahibi uygulama içi ekranda tek dokunuşla açık karar verir → ajan cevabı yorumlar → kabul kaydı güncellenir → yeniden hesap.
 - Ajan kabul kaydını yalnızca iş sahibinin açık onayıyla günceller.
 
 ### 4.5 Yenileme maddesi önerisi (LLM)
@@ -145,12 +172,21 @@ Bulgu JSON'unu alır, kısa ve kaynak gösteren Türkçe bir açıklama yazar. *
 - Çıktı: önerilen madde metni + hedef revizyonu + gerekçe.
 - Ekranda her zaman şu etiketle gösterilir: **"Taslak — hukuk birimi onayı gerekir"**.
 
+### 4.6 Belgeler ve yükleme
+- Her belge gerçek bir dosyadır; arayüzde tıklanınca **orijinali** açılır (PDF sayfaları `st.pdf` ile, taranmış
+  görüntü olduğu gibi), yanında o belgeden çıkarılan kayıtlar ve indirme düğmesi gösterilir.
+- Kullanıcı mevcut bir faturaya belge ekleyebilir (Yeni kontrol). Dosya `data/<vaka>/yuklenen/` altına kalıcı
+  kaydedilir, önce yalnızca o belge okunur (okunamazsa geri alınır ve mevcut sorular / onaylar korunur), sonra vaka
+  tüm belgeleriyle yeniden hesaplanır. "Demoyu baştan başlat" yüklemeleri de kaldırır.
+
 ## 5. Sentetik demo verisi
 
-`scripts/generate_demo_docs.py` aşağıdaki belgeleri üretir (PDF için `reportlab`, Türkçe karakter desteği olan bir fontla). Rakamlar **birebir** bu şekilde olmalı.
+Müşteri her vakada **Atlas Lojistik A.Ş.**'dir. `scripts/generate_demo_docs.py` belgeleri `mutabik/demo_data.py`'deki
+rakamlardan üretir (PDF için `reportlab`, Türkçe karakterli font); belgeler ile beklenen değerler hiçbir zaman ayrışmaz.
+Kasım 2026 dönemi, demo tarihi 28.11.2026.
 
-### Vaka 1 — Atlas Lojistik (müşteri) / NetOrbit Bilişim (tedarikçi), BT destek
-- **Ana sözleşme:**
+### Vaka 1 — NetOrbit Bilişim, BT destek (Merkez Ofis) · `vaka1_atlas_netorbit`
+- **Ana sözleşme (AL-NB-2025-014):**
   - Madde 4.1: birim fiyat **1.250 TL/saat**.
   - Madde 7.1: SLA hedefleri: ilk yanıt **15 dk**, çözüm **240 dk**.
   - Madde 7.2: Aylık **birleşik** SLA (bir talep ancak iki hedefi de tutarsa başarılı sayılır) **%95**'in altındaysa aylık net hizmet bedelinden **%3** indirim.
@@ -158,14 +194,28 @@ Bulgu JSON'unu alır, kısa ve kaynak gösteren Türkçe bir açıklama yazar. *
 - **Ek Protokol 2:** "Ana sözleşmenin 9. maddesindeki fesih bildirim süresi **60 gün** olarak değiştirilmiştir."
 - **Kasım 2026 faturası:** BT destek, **210 saat × 1.250 TL**.
 - **Hizmet kabul formu (Kasım):** **198 saat**, onaylı.
-- **Destek kayıtları (Kasım):** **20 talep**. 2 talepte ilk yanıt gecikmiş (örn. 21 dk ve 19 dk), **farklı** 1 talepte çözüm gecikmiş (örn. 268 dk). Diğer 17 talep iki hedefi de tutmuş.
+- **Destek kayıtları (Kasım):** **20 talep**. 2 talepte ilk yanıt gecikmiş (21 dk ve 19 dk), **farklı** 1 talepte çözüm gecikmiş (268 dk). Diğer 17 talep iki hedefi de tutmuş.
 
-### Vaka 2 — Yıldız AVM (müşteri) / Parlak Tesis Hizmetleri (tedarikçi), temizlik
-- **Ana sözleşme:** birim fiyat **850 TL/vardiya**.
+### Vaka 2 — Parlak Tesis Hizmetleri, temizlik (Gebze Depo) · `vaka2_atlas_parlak`
+- **Ana sözleşme (AL-PT-2025-031):** birim fiyat **850 TL/vardiya**; bitiş 31.08.2027, 60 gün bildirim, 12 ay yenileme.
 - **Ek Protokol 1:** **16.11.2026**'dan itibaren birim fiyat **920 TL/vardiya**.
 - **Kasım faturası:** **127 vardiya × 920 TL** (tüm aya yeni fiyat uygulanmış).
 - **Hizmet kabulü:** 1–15 Kasım **60 vardiya**, 16–30 Kasım **64 vardiya** (onaylı).
 - **Saha fişi (görüntü):** 16–30 Kasım dönemine ait, el yazısıyla eklenmiş **3 vardiya**; imzası belirsiz → `belirsiz`.
+
+### Vaka 4 — Kalkan Koruma, güvenlik (Ankara Aktarma) · `kalkan_koruma` · fiyat cetveli
+- **Ana sözleşme (AL-KK-2025-022):** ücret Ek-1 Fiyat Cetveli'ne göre; SLA (Madde 6) ilk müdahale **10 dk**, kapanış **60 dk**, birleşik **%95**, altında **%3** indirim; bitiş **31.03.2027**, **30 gün** bildirim, 12 ay yenileme.
+- **Ek-1 Fiyat Cetveli:** Gündüz nöbeti **780**, Gece nöbeti **860**, Hafta sonu nöbeti **940**, Ek devriye **1.150** TL/saat.
+- **Kasım faturası:** Gündüz 120 saat × 780, Gece 80 saat × 860, Hafta sonu **30 saat × 1.150** (cetvelin yanlış satırı).
+- **Nöbet çizelgesi (kabul):** 120 / 80 / 30 saat, onaylı. **Olay kayıtları:** 50 olay, 49'u hedefte (%98).
+
+### Vaka 5 — Mavi Sofra Yemek, personel yemeği (Gebze Depo) · `mavi_sofra`
+- **Ana sözleşme (AL-MS-2025-009):** **205 TL/öğün**; SLA maddesi yok; aylık gıda analiz raporu yükümlülüğü; bitiş 30.06.2027, 30 gün, 12 ay.
+- **Fatura:** 2.050 öğün × 205 TL. **Öğün sayım tablosu:** haftalık 520 + 495 + 510 + 525 = 2.050, onaylı. Uyumlu.
+
+### Vaka 6 — Hızlı Ekip Kurye, kurye (Merkez Ofis) · `hizli_ekip`
+- **Ana sözleşme (AL-HE-2025-017):** Standart teslimat **140**, Acil teslimat **260** TL/teslimat; SLA yalnızca acil gönderilerde (alım **30 dk**, teslim **180 dk**, birleşik %95, %3); bitiş 31.12.2027.
+- **Fatura:** 387 standart + 25 acil. **Teslimat kabul özeti:** aynı miktarlar, onaylı. **Acil teslimat kayıtları:** 25 gönderinin 24'ü zamanında (%96). Uyumlu; demo başında Muhasebe tarafından onaylanıp ERP'ye aktarılmış olarak gelir.
 
 ### Geçmiş — NetOrbit, son 6 ay (`data/gecmis_netorbit.json`)
 
@@ -201,44 +251,74 @@ Bulgu JSON'unu alır, kısa ve kaynak gösteren Türkçe bir açıklama yazar. *
 - Kanıtsız saat 6 ayın 3'ünde; toplam **26 saat × 1.250 = 32.500 TL**
 - 6 aydan az veriyle çağrıldığında "veri yetersiz" sonucu
 
+**Diğer tedarikçiler** (`tests/test_extract_pipeline.py`, belgelerden çıkarımla)
+- Kalkan Koruma: faturalanan net **196.900 TL**, doğru net **190.600 TL**, fiyat farkı **6.300 TL** (30 saat × 210 TL, hafta sonu satırı); SLA %98
+- Mavi Sofra: **420.250 TL**, fark yok. Hızlı Ekip: **60.680 TL**, fark yok, SLA %96
+- Her vakada belgelerden çıkarılan veri, `demo_data.py`'deki yapılandırılmış veriyle aynı sonucu verir.
+
 ## 7. Arayüz (Streamlit)
 
-Kenar çubuğunda vaka seçimi ve rol seçimi (İş sahibi / Satın Alma / Muhasebe). Sayfalar:
+**Tasarım:** Linear tabanlı, Stripe dokunuşlu sade arayüz. Beyaz ve çok açık gri zemin; ana renk koyu lacivert;
+yapay zekâ çıktıları (açıklama, soru taslağı, madde önerisi) mor; risk kırmızı; yaklaşan son tarih turuncu; onaylı /
+uyumlu yeşil. Inter fontu (yoksa sistem fontu), 6 px köşeler, ince gri çizgiler, sık satırlı tablolar, sağa hizalı
+eşit genişlikli rakamlar. **Emoji kullanılmaz.** Avatar yalnızca onay veren kişide gösterilir.
 
-1. **Belgeler:** Yükle / demo belgelerini yükle; çıkarılan kurallar tablo halinde, her satırda kaynak ve güven; belirsiz alanlar sarı.
-2. **Bulgular:** Fark özeti (kırmızı), miktar / fiyat / SLA ayrı satırlarda; birleşik ve hedef bazlı SLA birlikte; açıklama metni.
-3. **Takip:** Ajanın mesaj taslağı + "Gönder" butonu; İş sahibi rolünde gelen kutusu ve cevap alanı; cevap sonrası güncellenen hesap.
-4. **Muhasebe onayı:** Düzeltme faturası talebi + "Onayla" butonu.
-5. **Tarihler ve çakışmalar:** Fesih uyarısı (kalan gün), çakışan maddeler yan yana.
-6. **Yenileme:** 6 aylık geçmiş grafiği/tablosu + önerilen madde (taslak etiketiyle).
-7. *(opsiyonel)* **Görevler:** Yükümlülüklerden ve bulgulardan oluşan görev listesi.
-8. *(opsiyonel)* **Sohbet:** Vaka belgeleri üzerine kaynaklı soru-cevap.
+**Gezinme:** Linear tarzı kompakt sol menü (`st.navigation` + `st.page_link`); tıklamada sayfa yenilenmez. Ayrıntı
+görünümleri ayrı sayfalardır (fatura, sözleşme, tedarikçi). Kullanıcı (persona) sağ üstten seçilir; adreste `?k=` ile
+taşınır. Üstteki arama kutusu tedarikçi, fatura / sözleşme no, sözleşme maddesi, bulgu, belge ve kişide arar.
 
-Demo, internet bağlantısı olmadan da gösterilebilmeli: LLM çağrılarının çıktıları `data/cache/` altına kaydedilsin ve "önbellekten çalış" seçeneği olsun.
+Sayfalar:
 
-## 8. Kilometre taşları (sırayla)
+1. **Genel bakış:** üstte sözleşme istatistikleri, ortada sözleşme tablosu, sağda tespitler (riskler, yaklaşan tarihler, yükümlülükler).
+2. **Faturalar:** durum gruplarına ayrılmış tablo; **Yeni kontrol** düğmesi ve yanında ne işe yaradığını anlatan "?" yalnızca burada ve fatura ayrıntısında.
+3. **Fatura ayrıntısı:** tutar şeridi; miktar / fiyat / SLA bulguları ayrı satırlarda, birleşik ve hedef bazlı SLA birlikte; yapay zekâ açıklaması; kodla hesap dökümü; belgeler (tıklanınca orijinali); çıkarılan alanlar (belirsizler sarı, onay düğmesiyle); takip ajanı; Muhasebe kararı.
+4. **Sözleşmeler / sözleşme ayrıntısı:** kurallar alt alta tablo (madde, konu, kural, değer, kaynak, güven, durum); çakışan maddeler yan yana; sözleşme belgeleri.
+5. **Tedarikçiler / tedarikçi ayrıntısı:** temsilci ve iletişim, sözleşme ve fatura, bulgular, SLA (kısa açıklamasıyla) ve 6 aylık geçmiş, kritik tarihler, yükümlülükler, belgeler.
+6. **Kritik tarihler:** acil fesih kartı (kırmızı, kalan gün) ve tüm sözleşmeler; 30 gün ve altı kırmızı, 90 gün ve altı turuncu.
+7. **Takvim** ve **İlişki haritası** (proje → tedarikçi → sözleşme → belgeler).
+8. **Yenileme önerisi:** 6 aylık geçmiş grafiği/tablosu + önerilen madde (taslak etiketiyle) + Satın Alma kararı.
+9. **Onayınız gerekenler** (iş sahibi): mobil tarzı soru kartı ve tek dokunuşla açık karar.
+10. **Yeni kontrol:** mevcut faturaya belge ekleme ve kontrolü yeniden çalıştırma (§4.6).
 
-| # | İş | Bitti sayılır |
-|---|---|---|
-| M0 | Proje iskeleti, `uv`, `.env.example`, boş Streamlit sayfası | `uv run streamlit run app/streamlit_app.py` açılıyor |
-| M1 | Pydantic modelleri + hesap motoru + kabul testleri | `pytest` §6'nın tamamını geçiyor (LLM yok) |
-| M2 | Sentetik demo belgelerini üreten script | `data/` altında PDF'ler ve fiş görüntüsü |
-| M3 | LLM istemcisi + okuma/çıkarma | Demo belgelerinden çıkan JSON, M1 motoruna verilince §6 sonuçları çıkıyor |
-| M4 | Streamlit: Belgeler, Bulgular, Muhasebe onayı | Vaka 1 uçtan uca ekranda |
-| M5 | Takip ajanı + iş sahibi gelen kutusu | Vaka 2: belirsiz 3 vardiya sorulur, onaylanır, kalan fark 4.200 TL |
-| M6 | Tarihler ve çakışmalar ekranı | Vaka 3: "4 gün kaldı" uyarısı |
-| M7 | Yenileme maddesi önerisi | Geçmişten madde taslağı, taslak etiketiyle |
-| M8 | Opsiyonel: görevler, sohbet, sesli cevap | — |
+Demo internet bağlantısı olmadan da gösterilebilir: LLM çağrılarının çıktıları `data/cache/` altındadır, `USE_CACHE=1` ile yalnızca önbellek okunur.
 
-**Kod dondurma: 29 Kasım 11.00.** M6'ya kadar olanlar zorunlu; M7 güçlü tercih; M8 yalnızca zaman kalırsa.
+## 8. Kilometre taşları
+
+| # | İş | Bitti sayılır | Durum |
+|---|---|---|---|
+| M0 | Proje iskeleti, `uv`, `.env.example`, boş Streamlit sayfası | `uv run streamlit run app/streamlit_app.py` açılıyor | Bitti |
+| M1 | Pydantic modelleri + hesap motoru + kabul testleri | `pytest` §6'nın tamamını geçiyor (LLM yok) | Bitti |
+| M2 | Sentetik demo belgelerini üreten script | `data/` altında PDF'ler ve fiş görüntüsü | Bitti |
+| M3 | LLM istemcisi + okuma/çıkarma | Demo belgelerinden çıkan JSON, M1 motoruna verilince §6 sonuçları çıkıyor | Bitti |
+| M4 | Streamlit: Belgeler, Bulgular, Muhasebe onayı | Vaka 1 uçtan uca ekranda | Bitti |
+| M5 | Takip ajanı + iş sahibi gelen kutusu | Vaka 2: belirsiz 3 vardiya sorulur, onaylanır, kalan fark 4.200 TL | Bitti |
+| M6 | Tarihler ve çakışmalar ekranı | Vaka 3: "4 gün kaldı" uyarısı | Bitti |
+| M7 | Yenileme maddesi önerisi | Geçmişten madde taslağı, taslak etiketiyle | Bitti |
+| M8 | Arayüz yenileme ve gerçek belgeler | Tüm tedarikçilerin belgeleri gerçek ve açılabilir; fiyat cetveli; sayfa yenilemesiz gezinme; arama; yeni tasarım | Bitti |
+
+**Kod dondurma: 29 Kasım 11.00. Teslim: 29 Kasım 14.00.**
 
 ## 9. Demo akışı (2 dakika)
 
-Belgeleri yükle → çıkarılan kurallar kaynaklarıyla görünür → Vaka 1 bulguları: 22.425 TL fark (15.000 miktar + 7.425 SLA) → Vaka 2: ajan belirsiz 3 vardiyayı sorar → iş sahibi onaylar → hesap güncellenir, kalan fark 4.200 TL → Muhasebe onaylar → "NetOrbit fesih bildirimine 4 gün kaldı" uyarısı → yenileme maddesi önerisi.
+1. **Genel bakış** (Ahmet Aksoy, Muhasebe): 5 sözleşme, 35.685 TL fark yakalandı, en yakın son tarih 4 gün; sağda tespitler.
+2. **NetOrbit faturası:** 22.425 TL net fark (15.000 miktar + 7.425 SLA); belgeye tıklanınca orijinal PDF ve ondan çıkarılan alanlar.
+3. **Parlak Tesis:** ajan belirsiz 3 vardiyayı sorar → *Gönder* → sağ üstten Zeynep Arslan → onaylar → kalan fark 4.200 TL.
+4. **Kalkan Koruma:** fiyat cetveli; hafta sonu nöbeti yanlış satırdan faturalanmış, 6.300 TL.
+5. **Muhasebe kararı:** düzeltme faturası iste.
+6. **Kritik tarihler** (Kerem Yalçın): "NetOrbit fesih bildirimine 4 gün kaldı", 30 ↔ 60 gün çakışması → yenileme maddesi önerisi.
 
-## 10. Kapsam dışı
+## 10. Kapsam dışı ve yol haritası
 
-- RAG / vektör veritabanı
-- Gerçek e-posta, WhatsApp, ERP veya e-Fatura entegrasyonu (yalnızca yol haritası)
-- Kullanıcı girişi / yetkilendirme (rol seçimi kenar çubuğundan)
-- Çoklu dil
+Kapsam dışı:
+
+- RAG / vektör veritabanı (bir vakanın belgeleri bağlama sığar)
+- Gerçek e-posta, WhatsApp, ERP veya e-Fatura entegrasyonu (uygulama içinde simüle edilir)
+- Kullanıcı girişi / yetkilendirme (kişi seçimi sağ üstten)
+- Çoklu dil, sesli cevap, ikinci (Next.js) arayüz
+
+Yol haritası (hackathon sonrası):
+
+- **Sıfırdan yeni tedarikçi / fatura ekleme:** bugün yalnızca mevcut faturaya belge eklenebiliyor. Yeni vaka için manifest
+  (tedarikçi, kalemler, dönem) ve belge türlerinin kullanıcıdan alınması gerekir.
+- **Belgelerle sohbet (chatbot):** tek vaka için bağlam yeterli; tüm portföy üzerinde soru-cevap istenirse RAG o zaman değerlendirilir.
+- e-Fatura (UBL-TR XML) ve ERP entegrasyonu.
