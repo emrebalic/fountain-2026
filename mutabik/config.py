@@ -21,13 +21,22 @@ def _env(name: str, default: str = "") -> str:
     return os.getenv(name, default).strip()
 
 
+VARSAYILAN_DEMO_TARIHI = date(2026, 11, 28)  # SPEC §6 demo tarihi
+
+
 def demo_today() -> date:
-    """Demo tarihi. DEMO_TODAY yoksa uyarı verip sistem tarihine düşer."""
+    """Demo tarihi. DEMO_TODAY yoksa (ör. bulut deploy) şartnamedeki demo tarihi kullanılır."""
     raw = _env("DEMO_TODAY")
     if raw:
         return date.fromisoformat(raw)
-    warnings.warn("DEMO_TODAY tanımlı değil; sistem tarihi kullanılıyor.", stacklevel=2)
-    return date.today()
+    global _uyarildi
+    if not _uyarildi:
+        warnings.warn("DEMO_TODAY tanımlı değil; demo tarihi 2026-11-28 kullanılıyor.", stacklevel=2)
+        _uyarildi = True
+    return VARSAYILAN_DEMO_TARIHI
+
+
+_uyarildi = False
 
 
 def use_cache() -> bool:
@@ -46,9 +55,15 @@ def eachlabs_base_url() -> str:
     return _env("EACHLABS_BASE_URL", "https://api.eachlabs.ai/v1")
 
 
+# Önbellek anahtarı model adını içerir; data/cache/ bu modellerle üretildi. Ortam değişkeni
+# yoksa (ör. bulut deploy) aynı adlar kullanılır ki USE_CACHE=1 iken kayıtlı yanıtlar bulunsun.
+VARSAYILAN_MODEL_EXTRACT = "anthropic/claude-sonnet-4.6"
+VARSAYILAN_MODEL_TEXT = "anthropic/claude-haiku-4.5"
+
+
 def model_extract() -> str:
-    return _env("LLM_MODEL_EXTRACT")
+    return _env("LLM_MODEL_EXTRACT") or VARSAYILAN_MODEL_EXTRACT
 
 
 def model_text() -> str:
-    return _env("LLM_MODEL_TEXT")
+    return _env("LLM_MODEL_TEXT") or VARSAYILAN_MODEL_TEXT
