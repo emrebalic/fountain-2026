@@ -44,9 +44,9 @@ header[data-testid="stHeader"]{display:none;}
 .st-key-menu [data-testid="stVerticalBlock"],.st-key-menu{gap:2px !important;}
 
 /* Sol menü (Linear tarzı kompakt) */
-/* Logo: assets/logo.svg ile aynı (Manrope 800, #142743, nokta #635BFF, harf aralığı -3.5/68) */
-.m-logo{font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:26px;line-height:1.1;letter-spacing:-0.0515em;color:#142743;margin:4px 8px 2px;}
-.m-logo span{color:#635BFF;font-size:1.22em;line-height:0;}
+/* Logo: assets/logo.svg ile aynı (Manrope 800, #1E3F8A, nokta #635BFF, harf aralığı -3.5/68) */
+.m-logo{font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:26px;line-height:1.1;letter-spacing:-0.0515em;color:#1E3F8A;margin:4px 8px 2px;}
+.m-logo span{color:#635BFF;font-size:1.42em;line-height:0;margin-left:1px;}
 .m-org{font-size:12.5px;color:var(--soluk);margin:0 8px 14px;}
 .m-menu-bas{font-size:11.5px;font-weight:600;color:var(--silik);margin:16px 8px 4px;}
 [data-testid="stSidebar"] [data-testid="stPageLink"] a{padding:4px 8px;border-radius:6px;min-height:30px;}
