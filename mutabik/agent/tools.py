@@ -28,8 +28,14 @@ def _mesaj(durum: VakaDurumu, mesaj_id: str) -> TakipMesaji:
 
 
 def sorulacak_mi(b) -> bool:
-    """İş sahibine sorulabilecek bulgular: belirsiz kanıt ve kabulde karşılığı olmayan (kanıtsız) miktar."""
-    return (b.tur == "eksik_kanit" and b.durum == "beklemede") or b.tur == "miktar_farki"
+    """İş sahibine sorulabilecek bulgular: belirsiz kabul kaydı ve kabulde karşılığı olmayan (kanıtsız) miktar.
+
+    Belirsiz sözleşme alanları ve destek kayıtları iş sahibine sorulmaz; fatura ekranında Muhasebe /
+    Satın Alma onaylar (cevapla güncellenecek bir kabul kaydı yoktur).
+    """
+    if b.tur == "miktar_farki":
+        return True
+    return b.tur == "eksik_kanit" and b.durum == "beklemede" and bool(b.detay.get("kayit_kaynak"))
 
 
 def bulgulari_getir(durum: VakaDurumu) -> dict:

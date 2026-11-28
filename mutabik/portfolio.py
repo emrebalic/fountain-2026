@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 
 from mutabik import config, demo_data, store
+from mutabik.engine.pricing import kalem_anahtari
 from mutabik.engine.summary import VakaSonucu, vaka_hesapla
 from mutabik.store import VakaDurumu
 
@@ -39,6 +40,17 @@ KISILER = {
     "OK": Kisi("OK", "Okan Kılıç", "Kalkan Koruma müşteri temsilcisi", "Tedarikçi", "#495057"),
 }
 PERSONALAR = ["AA", "KY", "CE", "ZA"]  # arayüzde seçilebilen kullanıcılar
+MUHASEBE = "AA"  # fatura onayı / düzeltme faturası talebi
+SATINALMA = "KY"  # yenileme / fesih kararı
+KONTROL_YETKILILERI = (MUHASEBE, SATINALMA)  # yeni kontrol başlatabilir, belirsiz sözleşme alanlarını onaylayabilir
+
+AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+
+
+def donem_adi(vaka) -> str:
+    """Faturanın hizmet dönemi, örn. 'Kasım 2026'."""
+    t = vaka.donem_baslangic
+    return f"{AYLAR[t.month - 1]} {t.year}"
 
 
 @dataclass(frozen=True)
@@ -156,7 +168,7 @@ def durum_hazirla(kod: str, yeniden: bool = False) -> VakaDurumu:
             d.muhasebe_onayi = store.Onay(
                 rol="Muhasebe", karar="Fatura olduğu gibi onaylandı ve ERP'ye aktarıldı (simülasyon).",
                 zaman=f"{config.demo_today() - timedelta(days=1):%d.%m.%Y} 16:40", ozet={"dogru_net": str(s.dogru_net)},
-                not_="Ahmet Aksoy",
+                not_=KISILER[MUHASEBE].ad, geri_alinabilir=False,
             )
     store.kaydet(d)
     return d
@@ -181,9 +193,16 @@ def kolon(d: VakaDurumu, s: VakaSonucu) -> str:
     return "Uyumlu"
 
 
+def bulgu_kalemi(bulgu_id: str, s: VakaSonucu):
+    """Bulgunun ait olduğu fatura kalemi (bulgu kimliği 'tur:kalem_anahtari[:...]' biçimindedir)."""
+    parcalar = bulgu_id.split(":")
+    anahtar = parcalar[1] if len(parcalar) > 1 else ""
+    return next((k for k in s.kalemler if kalem_anahtari(k.kalem) == anahtar), s.kalemler[0] if s.kalemler else None)
+
+
 def cevap_secenekleri(m, s: VakaSonucu) -> list[tuple[str, str]]:
     """İş sahibinin tek dokunuşla verdiği açık kararlar: (buton metni, karar). Önce 'ret', sonra 'onay'."""
-    k = s.kalemler[0] if s.kalemler else None
+    k = bulgu_kalemi(m.bulgu_id, s)
     if m.bulgu_id.startswith("miktar_farki:") and k:
         return [(f"Hayır, {k.onayli_miktar} {k.birim} doğru", "ret"), ("Evet, onay verdim", "onay")]
     return [("Hayır, bu hizmet alınmadı", "ret"), ("Evet, hizmet alındı — onaylıyorum", "onay")]

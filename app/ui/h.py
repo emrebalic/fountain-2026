@@ -125,13 +125,23 @@ div[class*="st-key-kart"]{background:#fff;border:1px solid var(--cizgi);border-r
 .stButton>button{border-radius:12px;font-weight:600;min-height:44px;border:1px solid var(--cizgi);}
 .stButton>button[kind="primary"]{background:var(--ana);border-color:var(--ana);}
 .stButton>button[kind="secondary"]{background:#F1F3F7;border-color:#F1F3F7;color:#1C2130;}
-[data-testid="stPopover"] button{border-radius:50%;}
+.st-key-kisi_secici [data-testid="stPopover"] button{border-radius:50%;}
 </style>
 """
 
 
 def css() -> None:
     st.markdown(CSS, unsafe_allow_html=True)
+
+
+def bildir(metin: str, ikon: str = "✅") -> None:
+    """İşlem sonrası kısa bildirim; st.rerun() sonrasında da gösterilir."""
+    st.session_state.setdefault("_bildirimler", []).append((metin, ikon))
+
+
+def bildirimleri_goster() -> None:
+    for metin, ikon in st.session_state.pop("_bildirimler", []):
+        st.toast(metin, icon=ikon)
 
 
 def tek(s: str) -> str:

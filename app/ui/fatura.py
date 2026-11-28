@@ -12,7 +12,7 @@ from mutabik.engine.deadlines import yenileme_tutari
 from mutabik.engine.money import KDV_ORANI, kdv, tarih_yaz, tl, tl_yaz, yuzde_yaz
 from mutabik.explain import aciklama_yaz
 from mutabik.extract.reader import pdf_metni
-from mutabik.portfolio import FATURALAR, KISILER, PROJELER, kolon
+from mutabik.portfolio import AYLAR, FATURALAR, KISILER, KONTROL_YETKILILERI, MUHASEBE, PROJELER, donem_adi, kolon
 
 from . import h
 
@@ -22,7 +22,9 @@ DURUM_ETIKETI = {
     "Uyumlu": ("UYUMLU", "yesil"),
     "ERP'ye gönderildi": ("ONAYLANDI", "gri"),
 }
-AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+
+
+YONTEM_ADI = {"birlesik": "birleşik", "hedef_bazli": "hedef bazlı", "belirsiz": "belirsiz"}
 
 
 def tutar2(x) -> str:
@@ -57,15 +59,23 @@ def bulgu_html(d, s, b, birim: str) -> str:
         kisa = f"Faturada {b.detay.get('faturalanan_miktar')} {birim}, onaylı kabulde {b.detay.get('onayli_miktar')} {birim}."
     elif b.tur == "sla_indirimi":
         baslik = "Uygulanmayan SLA indirimi"
-        kisa = (f"{s.sla.toplam} talebin {s.sla.birlesik_basarili}'si hedefte: {yuzde_yaz(s.sla.birlesik_oran)} "
+        if b.detay.get("yontem") == "birlesik":
+            dayanak = f"{s.sla.toplam} talebin {s.sla.birlesik_basarili}'si tüm hedefleri tuttu: {yuzde_yaz(s.sla.birlesik_oran)} "
+        else:
+            dayanak = f"Hedef bazlı en düşük oran {yuzde_yaz(b.detay['kullanilan_oran'])} "
+        kisa = (dayanak +
                 f"(hedef {yuzde_yaz(b.detay['hedef'])}). {yuzde_yaz(b.detay['indirim_orani'])} indirim uygulanmalı."
                 f"<br><span style='color:#6B7280;font-size:13px'>Hedef bazlı: ilk yanıt {yuzde_yaz(s.sla.ilk_yanit_oran)} · "
-                f"çözüm {yuzde_yaz(s.sla.cozum_oran)} · birleşik {yuzde_yaz(s.sla.birlesik_oran)} (sözleşme yöntemi: birleşik)</span>")
+                f"çözüm {yuzde_yaz(s.sla.cozum_oran)} · birleşik {yuzde_yaz(s.sla.birlesik_oran)} "
+                f"(sözleşme yöntemi: {YONTEM_ADI.get(b.detay.get('yontem'), b.detay.get('yontem'))})</span>")
     elif b.tur == "fiyat_farki":
         baslik = "Yeni fiyat geçerlilik tarihinden önce uygulanmış"
         kisa = h.e(b.aciklama)
+    elif b.detay.get("miktar"):
+        baslik = f"Doğrulanamayan {b.detay['miktar']} {b.detay.get('birim', birim)}"
+        kisa = h.e(b.aciklama)
     else:
-        baslik = f"Doğrulanamayan {b.detay.get('miktar', '')} {birim}".strip()
+        baslik = b.baslik
         kisa = h.e(b.aciklama)
     ton = "amber" if b.tur == "eksik_kanit" else "kirmizi"
     fg, bg = h.TONLAR[ton]
@@ -133,10 +143,55 @@ def alanlar_tablosu(v) -> None:
     st.dataframe(stil, hide_index=True, width="stretch")
 
 
+def belirsiz_kurallar(v) -> list[tuple[str, str, int, object]]:
+    """İnsan onayı bekleyen sözleşme / destek kayıtları: (etiket, liste adı, sıra, kayıt).
+
+    Belirsiz hizmet kabul kayıtları burada yoktur; onları takip ajanı iş sahibine sorar.
+    """
+    out = []
+    for i, k in enumerate(v.fiyat_kurallari):
+        if k.belirsiz:
+            out.append((f"Birim fiyat {tl_yaz(k.birim_fiyat)}/{k.birim}", "fiyat_kurallari", i, k))
+    for i, k in enumerate(v.sla_kurallari):
+        if k.belirsiz:
+            out.append((f"SLA kuralı (hedef {yuzde_yaz(k.hedef_oran)})", "sla_kurallari", i, k))
+    for i, a in enumerate(v.sure_alanlari):
+        if a.belirsiz:
+            out.append((f"{ALAN_ADLARI[a.alan]}: {deger_yaz(a.alan, a.deger)}", "sure_alanlari", i, a))
+    for i, t in enumerate(v.destek_talepleri):
+        if t.belirsiz:
+            out.append((f"Destek talebi {t.id}", "destek_talepleri", i, t))
+    return out
+
+
+def belirsiz_onay_paneli(d, kisi) -> None:
+    bekleyen = belirsiz_kurallar(d.vaka)
+    if not bekleyen:
+        return
+    yetkili = kisi in KONTROL_YETKILILERI
+    st.markdown(f"**İnsan onayı bekleyen {len(bekleyen)} alan** — belgeyle karşılaştırıp doğruysa onaylayın; "
+                "onaylanana kadar hesaba girmez.")
+    for etiket, liste_adi, i, kayit in bekleyen:
+        c1, c2 = st.columns([4, 1], vertical_alignment="center")
+        c1.markdown(f"{h.e(etiket)}  \n<span style='color:#6B7280;font-size:13px'>{h.e(kayit.kaynak)} · güven "
+                    f"{kayit.guven:.2f}</span>", unsafe_allow_html=True)
+        if c2.button("Onayla", key=f"kural_onay_{d.kod}_{liste_adi}_{i}", disabled=not yetkili, width="stretch"):
+            liste = getattr(d.vaka, liste_adi)
+            liste[i] = kayit.onayla(KISILER[kisi].ad)
+            d.ajan_kaydi.append(store.AjanAdimi(zaman=store.zaman_damgasi(), tur="insan",
+                                                metin=f"{KISILER[kisi].ad} belirsiz alanı onayladı: {etiket} ({kayit.kaynak})."))
+            store.kaydet(d)
+            h.bildir(f"Onaylandı: {etiket}. Hesap güncellendi.")
+            st.rerun()
+    if not yetkili:
+        st.caption(f"Sözleşme alanlarını Muhasebe veya Satın Alma onaylar "
+                   f"({', '.join(KISILER[k].ad for k in KONTROL_YETKILILERI)}).")
+
+
 def talep_metni(v, f, s) -> str:
     kalemler = [f"- {ad}: {tl_yaz(t)}" for ad, t in (("Miktar farkı", s.miktar_farki), ("Fiyat farkı", s.fiyat_farki),
                                                      ("Uygulanmamış SLA indirimi", s.sla_indirimi)) if t]
-    return (f"Sayın {v.tedarikci} yetkilisi,\n\n{f.fatura_no} numaralı Kasım 2026 faturanız sözleşme, hizmet kabul ve "
+    return (f"Sayın {v.tedarikci} yetkilisi,\n\n{f.fatura_no} numaralı {donem_adi(v)} faturanız sözleşme, hizmet kabul ve "
             f"SLA kayıtlarına göre kontrol edilmiştir. Faturalanan {tl_yaz(s.faturalanan_net)} net tutar yerine "
             f"{tl_yaz(s.dogru_net)} net ({tl_yaz(s.dogru_brut)} KDV dahil) faturalanması gerekmektedir.\n\n"
             "Fark kalemleri:\n" + "\n".join(kalemler) +
@@ -173,6 +228,7 @@ def takip_karti(kod, d, kisi) -> None:
                     tools.gelen_kutusuna_gonder(d, m.id, insan_onayi=True)
                     runner._kayit(d, "insan", f"{KISILER[kisi].ad} {m.id} mesajını {m.alici_rol} kişisine gönderdi.")
                     store.kaydet(d)
+                    h.bildir(f"Soru {m.alici_rol} kişisinin gelen kutusuna gönderildi.", "📨")
                     st.rerun()
                 continue
             h.yaz(f'<div style="background:#EFEDFD;border-radius:14px;padding:12px 16px;margin-bottom:10px;color:#2A2350">{h.e(m.soru)}</div>')
@@ -193,15 +249,17 @@ def takip_karti(kod, d, kisi) -> None:
 def karar_karti(kod, d, s, kisi) -> None:
     f, v = FATURALAR[kod], d.vaka
     with st.container(key=f"kart_karar_{kod}"):
+        onayci = KISILER[MUHASEBE]
         h.yaz(f'<div style="font-weight:700;font-size:18px;margin-bottom:10px">Karar</div>'
-              f'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">{h.avatar("AA")}'
-              f'<span style="color:#6B7280">Onaylayacak:</span><b>Ahmet Aksoy</b></div>')
+              f'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">{h.avatar(onayci.kod)}'
+              f'<span style="color:#6B7280">Onaylayacak:</span><b>{h.e(onayci.ad)}</b></div>')
         onay = d.muhasebe_onayi
         if onay:
             st.success(f"✅ {onay.karar} — {onay.zaman}")
-            if kisi == "AA" and kod != "hizli_ekip" and st.button("Kararı geri al", key=f"geri_{kod}", width="stretch"):
+            if kisi == MUHASEBE and onay.geri_alinabilir and st.button("Kararı geri al", key=f"geri_{kod}", width="stretch"):
                 d.muhasebe_onayi = None
                 store.kaydet(d)
+                h.bildir("Karar geri alındı.", "↩️")
                 st.rerun()
             return
         bekleyen = [b for b in s.bulgular if b.tur == "eksik_kanit" and b.durum == "beklemede"]
@@ -211,28 +269,30 @@ def karar_karti(kod, d, s, kisi) -> None:
             st.write("Fatura sözleşmeyle uyumlu; olduğu gibi onaylanabilir.")
         if bekleyen:
             st.warning(f"{tl_yaz(s.belirsiz_bedel)} tutarındaki kalem iş sahibinin onayını bekliyor; karar öncesi cevabı bekleyin.")
-        if kisi != "AA":
-            st.caption("Fatura onayı Muhasebe'dedir (Ahmet Aksoy). Sağ üstten kullanıcıyı değiştirebilirsiniz.")
-        yetkili = kisi == "AA"
+        if kisi != MUHASEBE:
+            st.caption(f"Fatura onayı Muhasebe'dedir ({onayci.ad}). Sağ üstten kullanıcıyı değiştirebilirsiniz.")
+        yetkili = kisi == MUHASEBE
         if s.fark_net > 0:
             if st.button("Düzeltme faturası iste", type="primary", key=f"duzelt_{kod}", width="stretch", disabled=not yetkili):
                 d.muhasebe_onayi = store.Onay(rol="Muhasebe", karar=f"Düzeltme faturası istendi: {tl_yaz(s.fark_net)} net / "
                                               f"{tl_yaz(s.fark_brut)} brüt (simülasyon)", zaman=store.zaman_damgasi(),
                                               ozet={"dogru_net": str(s.dogru_net), "fark_net": str(s.fark_net)}, not_=KISILER[kisi].ad)
                 store.kaydet(d)
+                h.bildir(f"Düzeltme faturası talebi kaydedildi ({v.tedarikci}).")
                 st.rerun()
         if st.button("Olduğu gibi onayla" if s.fark_net > 0 else "Onayla ve ERP'ye gönder",
                      type="secondary" if s.fark_net > 0 else "primary", key=f"oldugu_{kod}", width="stretch", disabled=not yetkili):
             d.muhasebe_onayi = store.Onay(rol="Muhasebe", karar=f"Fatura olduğu gibi onaylandı: {tl_yaz(s.faturalanan_net)} net "
                                           "ve ERP'ye aktarıldı (simülasyon)", zaman=store.zaman_damgasi(), not_=KISILER[kisi].ad)
             store.kaydet(d)
+            h.bildir("Fatura onaylandı ve ERP'ye gönderildi (simülasyon).")
             st.rerun()
         if s.fark_net > 0:
             with st.expander("Tedarikçiye gidecek talep metni"):
                 st.text(talep_metni(v, f, s))
 
 
-def fesih_karti(kod, s) -> None:
+def fesih_karti(kod, d, s) -> None:
     k = s.kritik
     if not (k and k.bulgu and k.kalan_gun >= 0):
         return
@@ -240,22 +300,24 @@ def fesih_karti(kod, s) -> None:
     h.yaz(f"""<a class="m-link" href="{h.link(s='kritik')}" target="_self"><div class="m-uyari">
       <div class="m-gun"><div class="s">{k.kalan_gun}</div><div class="y">gün</div></div>
       <div><div style="font-weight:700;color:#7A3E00">Fesih bildirimi · {k.son_bildirim.day} {AYLAR[k.son_bildirim.month - 1]}</div>
-      <div style="color:#7A3E00;font-size:14px">Kaçarsa sözleşme {k.otomatik_yenileme_ay} ay uzar (≈ {tl_yaz(tutar)}, Kasım faturası × {k.otomatik_yenileme_ay})</div></div>
+      <div style="color:#7A3E00;font-size:14px">Kaçarsa sözleşme {k.otomatik_yenileme_ay} ay uzar (≈ {tl_yaz(tutar)}, {h.e(donem_adi(d.vaka).split()[0])} faturası × {k.otomatik_yenileme_ay})</div></div>
     </div></a>""")
 
 
 def goster(kod, durumlar, sonuclar, kisi) -> None:
     if kod not in FATURALAR:
-        st.info("Fatura seçilmedi.")
+        st.info("Fatura bulunamadı veya seçilmedi.")
+        h.yaz(f'<a href="{h.link(s="pano")}" target="_self">← Fatura panosuna dön</a>')
         return
     f, d, s = FATURALAR[kod], durumlar[kod], sonuclar[kod]
     v = d.vaka
     proje = PROJELER[f.proje]
     etiket, ton = DURUM_ETIKETI[kolon(d, s)]
     birim = v.fatura_satirlari[0].birim if v.fatura_satirlari else ""
+    donem = donem_adi(v)
 
-    h.yaz(f'<div class="m-kirinti"><a href="{h.link(s="pano")}" target="_self">Faturalar</a> / {h.e(f.tedarikci)} / Kasım 2026</div>'
-          f'<div class="m-h1">{h.e(f.tedarikci.split()[0])} · Kasım 2026 faturası {h.durum_etiketi(etiket, ton)}</div>'
+    h.yaz(f'<div class="m-kirinti"><a href="{h.link(s="pano")}" target="_self">Faturalar</a> / {h.e(f.tedarikci)} / {donem}</div>'
+          f'<div class="m-h1">{h.e(f.tedarikci.split()[0])} · {donem} faturası {h.durum_etiketi(etiket, ton)}</div>'
           f'<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">{h.proje_cipi(f.proje)}{h.ekip(proje.ekip)}'
           f'<span style="color:#6B7280">Projede {len(proje.ekip)} kişi</span></div>')
 
@@ -283,7 +345,8 @@ def goster(kod, durumlar, sonuclar, kisi) -> None:
         if s.sla and s.sla_indirimi == 0 and s.sla.birlesik_oran is not None:
             uyumlar.append(uyum_satiri(f"SLA · {yuzde_yaz(s.sla.birlesik_oran)}", "hedefin üzerinde"))
         if s.miktar_farki == 0 and not s.belirsiz_bedel:
-            uyumlar.append(uyum_satiri(f"Miktar · {s.kalemler[0].faturalanan_miktar} {birim}", "kabul kaydıyla uyumlu"))
+            for k in s.kalemler:
+                uyumlar.append(uyum_satiri(f"Miktar · {k.faturalanan_miktar} {k.birim}", "kabul kaydıyla uyumlu"))
         with st.spinner("Bulgu açıklamaları yazılıyor…"):
             h.yaz(f'<div class="m-kart"><h3>Bulgular <span class="m-pill" style="background:#EEF0F4">{len(fatura_bulgulari)}</span></h3>'
                   f'{govde}{"".join(uyumlar)}</div>')
@@ -298,8 +361,10 @@ def goster(kod, durumlar, sonuclar, kisi) -> None:
                                 f'<div><div class="ad">{h.e(b.ad)}</div><div class="alt">{h.e(b.aciklama)}</div></div>'
                                 f'<div class="sag">{h.pill(b.etiket, "yesil" if b.etiket != "Kurallar" else "mavi")}</div></div>')
             h.yaz("".join(satirlar))
-            with st.expander("Çıkarılan alanlar — her alanın kaynağı ve güven puanı (0,80 altı sarı, insan onayına gider)"):
+            with st.expander("Çıkarılan alanlar — her alanın kaynağı ve güven puanı (0,80 altı sarı, insan onayına gider)",
+                             expanded=bool(belirsiz_kurallar(v))):
                 alanlar_tablosu(v)
+                belirsiz_onay_paneli(d, kisi)
             if f.belgeli:
                 with st.expander("Belgeyi görüntüle"):
                     secim = st.selectbox("Belge", [b.ad for b in f.belgeler], key=f"onizle_{kod}", label_visibility="collapsed")
@@ -312,7 +377,7 @@ def goster(kod, durumlar, sonuclar, kisi) -> None:
     with sag:
         takip_karti(kod, d, kisi)
         karar_karti(kod, d, s, kisi)
-        fesih_karti(kod, s)
+        fesih_karti(kod, d, s)
         cakisma = [b for b in s.bulgular if b.tur == "cakisma"]
         for c_ in cakisma:
             h.yaz(f'<a class="m-link" href="{h.link(s="sozlesmeler", f=kod)}" target="_self"><div class="m-kart" style="background:#FFF4E5;border-color:#F8DDB3">'

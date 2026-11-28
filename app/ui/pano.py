@@ -7,7 +7,7 @@ from decimal import Decimal
 import streamlit as st
 
 from mutabik.engine.money import tl_yaz
-from mutabik.portfolio import FATURALAR, KOLONLAR, kolon
+from mutabik.portfolio import FATURALAR, KOLONLAR, MUHASEBE, donem_adi, kolon
 
 from . import h
 
@@ -23,7 +23,7 @@ def etiketler(d, s) -> list[str]:
     if s.fiyat_farki > 0:
         out.append(h.pill("Fiyat", "gri"))
     if s.belirsiz_bedel > 0:
-        out.append(h.pill("El yazılı fiş", "amber"))
+        out.append(h.pill("Onay bekleyen kanıt", "amber"))
     return out
 
 
@@ -43,7 +43,7 @@ def kart(kod, d, s, k) -> str:
         durum_yazi = "Cevap bekleniyor"
     elif k == "İnceleme gerekli" and any(m.durum == "taslak" for m in d.mesajlar):
         durum_yazi = "Soru taslağı hazır"
-    kisi = "AA" if k == "ERP'ye gönderildi" else f.sorumlu
+    kisi = MUHASEBE if k == "ERP'ye gönderildi" else f.sorumlu
     return h.tek(f"""
     <a class="m-link" href="{h.link(s='fatura', f=kod)}" target="_self"><div class="m-fkart">
       <div class="ust">{h.logo_kutu(f.kisa, f.renk)}<div><div class="ad">{h.e(f.tedarikci)}</div>
@@ -57,7 +57,8 @@ def goster(durumlar, sonuclar, kisi, arama: str = "") -> None:
     gorunum = st.query_params.get("g", "pano")
     sol, sag = st.columns([4, 1], vertical_alignment="bottom")
     with sol:
-        h.yaz('<div class="m-kirinti">Hizmet faturaları · Kasım 2026</div><div class="m-h1">Fatura panosu</div>')
+        donemler = " · ".join(dict.fromkeys(donem_adi(d.vaka) for d in durumlar.values()))
+        h.yaz(f'<div class="m-kirinti">Hizmet faturaları · {h.e(donemler)}</div><div class="m-h1">Fatura panosu</div>')
     with sag:
         aktif = "background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08);"
         h.yaz(f'<div style="display:flex;justify-content:flex-end"><div style="display:flex;background:#E9ECF2;border-radius:14px;padding:4px">'
@@ -76,6 +77,12 @@ def goster(durumlar, sonuclar, kisi, arama: str = "") -> None:
     c[2].markdown(h.tek(f'<div class="m-ozet kirmizi"><span style="font-size:28px;font-weight:800;color:#C92A2A">{tl_yaz(toplam_fark)}</span>'
                         f'<span style="color:#C92A2A">fark yakalandı (net)</span></div>'), unsafe_allow_html=True)
     st.write("")
+
+    if arama and not kodlar:
+        st.info(f"'{arama}' ile eşleşen fatura yok. Tedarikçi adı, hizmet türü veya fatura numarasıyla arayabilirsiniz.")
+        return
+    if arama:
+        st.caption(f"'{arama}' için {len(kodlar)} fatura gösteriliyor. Aramayı temizleyerek tümünü görebilirsiniz.")
 
     if gorunum == "liste":
         satirlar = []

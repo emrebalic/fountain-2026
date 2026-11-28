@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from mutabik.engine.money import tarih_yaz
+from mutabik.engine.money import D, tarih_yaz, tl
 from mutabik.models import Bulgu, SureKurali
 
 UYARI_ESIGI_GUN = 30
@@ -35,8 +35,6 @@ def _ay_ekle(t: date, ay: int) -> date:
 
 def yenileme_tutari(aylik_net, ay: int | None):
     """Otomatik yenilemede taahhüt edilecek yaklaşık net tutar = aylık net × yenileme ayı."""
-    from mutabik.engine.money import D, tl
-
     return tl(D(aylik_net) * D(ay or 0))
 
 

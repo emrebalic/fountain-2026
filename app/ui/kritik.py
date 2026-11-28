@@ -7,11 +7,10 @@ import streamlit as st
 from mutabik import config, store
 from mutabik.engine.deadlines import yenileme_tutari
 from mutabik.engine.money import tarih_yaz, tl_yaz, yuzde_yaz
-from mutabik.portfolio import FATURALAR, KISILER
+from mutabik.portfolio import AYLAR, FATURALAR, KISILER, SATINALMA, donem_adi
 
 from . import h
 
-AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
 AY_KISA = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
 
 
@@ -21,7 +20,7 @@ def uzun_tarih(t) -> str:
 
 def bildirim_metni(f, d, s) -> str:
     k = s.kritik
-    sla = f" Kasım 2026'da birleşik SLA oranı {yuzde_yaz(s.sla.birlesik_oran)} olarak gerçekleşmiş, sözleşmedeki hedefin altında kalmıştır." \
+    sla = f" {donem_adi(d.vaka)} döneminde birleşik SLA oranı {yuzde_yaz(s.sla.birlesik_oran)} olarak gerçekleşmiş, sözleşmedeki hedefin altında kalmıştır." \
         if s.sla and s.sla_indirimi else ""
     return (f"Sayın {f.tedarikci} yetkilisi,\n\n{f.sozlesme_adi.capitalize()} kapsamında, sözleşmenin {tarih_yaz(k.bitis)} "
             f"tarihinde sona ermesinin ardından aynı şartlarla otomatik olarak yenilenmesini istemediğimizi, "
@@ -37,7 +36,7 @@ def acil_kart(kod, d, s, kisi) -> None:
     cakisma = next((b for b in s.bulgular if b.tur == "cakisma"), None)
     kutular = [f'<div class="m-bilgi"><div class="et">Kaçarsa</div><div class="deg">{k.otomatik_yenileme_ay} ay yenileme · ≈ {tl_yaz(tutar)}</div></div>']
     if s.sla and s.sla_indirimi:
-        kutular.append(f'<div class="m-bilgi kirmizi"><div class="et">Performans</div><div class="deg">Kasım SLA {yuzde_yaz(s.sla.birlesik_oran)} '
+        kutular.append(f'<div class="m-bilgi kirmizi"><div class="et">Performans</div><div class="deg">{h.e(donem_adi(d.vaka))} SLA {yuzde_yaz(s.sla.birlesik_oran)} '
                        f'(hedef {yuzde_yaz(d.vaka.sla_kurallari[0].hedef_oran)})</div></div>')
     if cakisma:
         kutular.append(f'<div class="m-bilgi"><div class="et">Dikkat</div><div class="deg">{h.e(cakisma.detay["gecerli_kaynak"].split(",")[0])}: '
@@ -52,17 +51,18 @@ def acil_kart(kod, d, s, kisi) -> None:
           <div style="color:#6B7280">Son bildirim {uzun_tarih(k.son_bildirim)} · sözleşme {uzun_tarih(k.bitis)}'de bitiyor</div></div></div>
           <div style="display:grid;grid-template-columns:repeat({len(kutular)},1fr);gap:12px;margin-top:18px">{''.join(kutular)}</div>
           <div class="m-oneri"><b>Öneri:</b> {oneri}</div>
-          <div style="display:flex;gap:18px;align-items:center;margin-bottom:12px">{h.avatar("KY")}<span>Karar: <b>Kerem Yalçın</b></span>
+          <div style="display:flex;gap:18px;align-items:center;margin-bottom:12px">{h.avatar(SATINALMA)}<span>Karar: <b>{h.e(KISILER[SATINALMA].ad)}</b></span>
           {h.avatar(sahip.kod)}<span>Görüş: <b>{h.e(sahip.ad)}</b></span></div>""")
         c1, c2, _ = st.columns([1.2, 1, 2])
-        if c1.button("Bildirim taslağı hazırla", type="primary", key=f"bildirim_{kod}", disabled=kisi != "KY"):
+        if c1.button("Bildirim taslağı hazırla", type="primary", key=f"bildirim_{kod}", disabled=kisi != SATINALMA):
             d.bildirim_taslagi = bildirim_metni(f, d, s)
             store.kaydet(d)
+            h.bildir("Fesih bildirimi taslağı hazırlandı.", "📝")
             st.rerun()
         c2.markdown(h.tek(f'<a class="m-link" href="{h.link(s="yenileme", f=kod)}" target="_self"><div style="background:#F1F3F7;'
                           f'border-radius:12px;padding:10px 16px;text-align:center;font-weight:600">Maddeleri gör</div></a>'), unsafe_allow_html=True)
-        if kisi != "KY":
-            st.caption("Yenileme / fesih kararı Satın Alma'dadır (Kerem Yalçın). Sağ üstten kullanıcıyı değiştirebilirsiniz.")
+        if kisi != SATINALMA:
+            st.caption(f"Yenileme / fesih kararı Satın Alma'dadır ({KISILER[SATINALMA].ad}). Sağ üstten kullanıcıyı değiştirebilirsiniz.")
         if d.bildirim_taslagi:
             st.text_area("Fesih bildirimi taslağı (gönderim kararı Yenileme sayfasında kaydedilir)", d.bildirim_taslagi,
                          height=220, key=f"bildirim_metin_{kod}")

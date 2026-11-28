@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
-from mutabik.engine.conflicts import sure_kuralini_coz
+from mutabik.engine.conflicts import ALAN_ADLARI, deger_yaz, sure_kuralini_coz
 from mutabik.engine.deadlines import KritikTarih, kritik_tarihler
 from mutabik.engine.invoice_check import KalemKontrolu, fatura_kontrol
 from mutabik.engine.money import brut, tl
@@ -56,6 +56,39 @@ def vaka_hesapla(vaka: Vaka, bugun: date) -> VakaSonucu:
                     durum="beklemede",
                 )
             )
+
+    # Belirsiz süre alanları (bitiş, fesih bildirimi...) çakışma ve kritik tarih hesabına girmez; insana gider.
+    for a in vaka.sure_alanlari:
+        if a.belirsiz:
+            bulgular.append(
+                Bulgu(
+                    id=f"eksik_kanit:kural:{a.kaynak}:{a.alan}",
+                    tur="eksik_kanit",
+                    baslik=f"Belirsiz sözleşme alanı: {ALAN_ADLARI[a.alan]}",
+                    aciklama=(
+                        f"{a.kaynak} içindeki '{ALAN_ADLARI[a.alan]}' ({deger_yaz(a.alan, a.deger)}) düşük güvenle "
+                        "okundu; onaylanana kadar fesih ve yenileme tarihi hesabına girmedi."
+                    ),
+                    kaynaklar=[a.kaynak],
+                    durum="beklemede",
+                )
+            )
+
+    belirsiz_talepler = [t for t in vaka.destek_talepleri if t.belirsiz]
+    if belirsiz_talepler:
+        bulgular.append(
+            Bulgu(
+                id="eksik_kanit:destek_talepleri",
+                tur="eksik_kanit",
+                baslik="Belirsiz destek kayıtları",
+                aciklama=(
+                    f"{len(belirsiz_talepler)} destek talebi düşük güvenle okundu "
+                    f"({', '.join(t.id for t in belirsiz_talepler)}); onaylanana kadar SLA oranına katılmadı."
+                ),
+                kaynaklar=[t.kaynak for t in belirsiz_talepler],
+                durum="beklemede",
+            )
+        )
 
     kalemler = fatura_kontrol(vaka.fatura_satirlari, vaka.kabul_kayitlari, vaka.fiyat_kurallari)
     for k in kalemler:

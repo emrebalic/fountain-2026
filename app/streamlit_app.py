@@ -8,19 +8,32 @@ from __future__ import annotations
 import streamlit as st
 
 from mutabik import config, portfolio
-from mutabik.portfolio import KISILER, ORGANIZASYON, PERSONALAR, PROJELER
+from mutabik.llm.client import LLMHatasi
+from mutabik.portfolio import KISILER, MUHASEBE, ORGANIZASYON, PERSONALAR, PROJELER
 from ui import fatura, h, harita, kritik, onaylarim, pano, sozlesmeler, takvim, tedarikciler, yeni_kontrol, yenileme
 
 st.set_page_config(page_title="Mutabık", page_icon="✅", layout="wide", initial_sidebar_state="expanded")
 h.css()
+h.bildirimleri_goster()
 
 qp = st.query_params
-kisi = qp.get("k") if qp.get("k") in PERSONALAR else "AA"
+kisi = qp.get("k") if qp.get("k") in PERSONALAR else MUHASEBE
 is_sahibi_mi = KISILER[kisi].rol == "İş sahibi"
 sayfa = qp.get("s") or ("onaylarim" if is_sahibi_mi else "pano")
 
-with st.spinner("Faturalar ve belgeler hazırlanıyor…"):
-    durumlar = portfolio.hepsini_hazirla()
+try:
+    with st.spinner("Faturalar ve belgeler hazırlanıyor…"):
+        durumlar = portfolio.hepsini_hazirla()
+except LLMHatasi as hata:
+    st.error("Demo belgeleri okunamadı, bu yüzden faturalar hazırlanamadı.")
+    st.markdown(
+        "- İnternetsiz çalışmak için `.env` dosyasına `USE_CACHE=1` yazın (kayıtlı sonuçlar `data/cache/` altında).\n"
+        "- Canlı çalışmak için `.env` içindeki `EACHLABS_API_KEY` ve model adlarını kontrol edin.\n"
+        "- Önbellek eksikse bir kez canlı çalıştırın: `uv run python scripts/warm_cache.py`"
+    )
+    with st.expander("Teknik ayrıntı"):
+        st.code(str(hata))
+    st.stop()
 sonuclar = {kod: portfolio.sonuc(d) for kod, d in durumlar.items()}
 
 # ---------------- Sol menü ----------------
@@ -64,9 +77,12 @@ with st.sidebar:
     st.write("")
     st.caption(f"Demo tarihi: {config.demo_today():%d.%m.%Y} · "
                + ("önbellekten (internetsiz)" if config.use_cache() else "canlı LLM, önbellek açık"))
-    if st.button("Demoyu baştan başlat", key="sifirla", width="stretch"):
-        portfolio.sifirla_hepsi()
-        st.rerun()
+    with st.popover("Demoyu baştan başlat", width="stretch"):
+        st.write("Tüm sorular, cevaplar ve onaylar silinir; faturalar ilk hâline döner.")
+        if st.button("Evet, sıfırla", key="sifirla", type="primary", width="stretch"):
+            portfolio.sifirla_hepsi()
+            h.bildir("Demo baştan başlatıldı.", "🔄")
+            st.rerun()
 
 # ---------------- Üst çubuk ----------------
 c_ara, c_bos, c_yeni, c_kisi = st.columns([5, 2.3, 1.9, 0.8], vertical_alignment="center")
@@ -76,7 +92,7 @@ with c_yeni:
     if not is_sahibi_mi:
         h.yaz(f'<a class="m-link" href="{h.link(s="yeni")}" target="_self"><div style="background:#2F6FED;color:#fff;'
               f'border-radius:22px;padding:10px 18px;font-weight:700;text-align:center;white-space:nowrap">＋ Yeni kontrol</div></a>')
-with c_kisi:
+with c_kisi, st.container(key="kisi_secici"):
     with st.popover(kisi, help=f"{KISILER[kisi].ad} · {KISILER[kisi].unvan}"):
         st.markdown("**Kullanıcı değiştir**")
         secim = st.radio("Kullanıcı", PERSONALAR, index=PERSONALAR.index(kisi), label_visibility="collapsed",

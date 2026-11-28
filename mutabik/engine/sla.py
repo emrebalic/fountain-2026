@@ -122,6 +122,11 @@ def sla_indirimi(
     kademe = max(tetiklenen, key=lambda k: k.indirim_orani)
     indirim = tl(D(net_bedel) * kademe.indirim_orani)
     yontem_adi = "birleşik" if yontem == "birlesik" else "hedef bazlı"
+    if yontem == "birlesik":
+        dayanak = f"{sonuc.birlesik_basarili}/{sonuc.toplam} talep tüm hedefleri tuttu"
+    else:
+        dayanak = (f"ilk yanıt {yuzde_yaz(sonuc.ilk_yanit_oran)}, çözüm {yuzde_yaz(sonuc.cozum_oran)}; "
+                   "düşük olan esas alındı")
     return SlaIndirimi(
         yontem,
         oran,
@@ -134,7 +139,7 @@ def sla_indirimi(
             tutar_net=indirim,
             aciklama=(
                 f"Aylık {yontem_adi} SLA oranı {yuzde_yaz(oran)} "
-                f"({sonuc.birlesik_basarili}/{sonuc.toplam} talep iki hedefi de tuttu), "
+                f"({dayanak}), "
                 f"hedef {yuzde_yaz(kademe.esik_oran)}. Sözleşmeye göre net hizmet bedeli "
                 f"{tl_yaz(net_bedel)} üzerinden {yuzde_yaz(kademe.indirim_orani)} indirim: "
                 f"{tl_yaz(indirim)}. Faturada indirim uygulanmamış."

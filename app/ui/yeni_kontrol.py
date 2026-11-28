@@ -12,13 +12,24 @@ from mutabik import portfolio, store
 from mutabik.engine.money import tl_yaz
 from mutabik.extract.extractor import belge_cikar, manifest_oku
 from mutabik.llm.client import LLMHatasi
-from mutabik.portfolio import FATURALAR, KISILER
+from mutabik.portfolio import FATURALAR, KISILER, KONTROL_YETKILILERI, donem_adi
 
 from . import h
 
 ADIMLAR = ["Belgeler alındı", "Yapay zekâ okudu", "Kod hesapladı", "Sonuç hazır"]
 TURLER = {"sozlesme": "Ana sözleşme", "ek_protokol": "Ek protokol", "fatura": "Fatura", "kabul": "Hizmet kabulü",
           "destek": "Destek kayıtları", "saha_fisi": "Saha fişi (görüntü)"}
+TUR_IPUCLARI = [("protokol", "ek_protokol"), ("sozlesme", "sozlesme"), ("sözleşme", "sozlesme"), ("fatura", "fatura"),
+                ("kabul", "kabul"), ("destek", "destek"), ("sla", "destek"), ("fis", "saha_fisi"), ("fiş", "saha_fisi")]
+
+
+def tur_tahmini(dosya_adi: str) -> str:
+    """Dosya adından belge türü önerisi; kullanıcı her zaman değiştirebilir."""
+    ad = dosya_adi.casefold()
+    for ipucu, tur in TUR_IPUCLARI:
+        if ipucu in ad:
+            return tur
+    return "saha_fisi" if Path(ad).suffix in {".png", ".jpg", ".jpeg"} else "fatura"
 
 
 def adim_html(tamam: int) -> str:
@@ -35,6 +46,8 @@ def adim_html(tamam: int) -> str:
 
 def ozet_maddeleri(d, s) -> list[tuple[str, str, str]]:
     v = d.vaka
+    if not s.kalemler:
+        return [("#B35C00", "Okundu", "Belgelerde fatura satırı bulunamadı.")]
     k = s.kalemler[0]
     belirsiz = sum(1 for x in v.fiyat_kurallari + v.sla_kurallari + v.sure_alanlari + v.kabul_kayitlari if x.belirsiz)
     okundu = f"{k.faturalanan_miktar} {k.birim} (fatura), {k.onayli_miktar} {k.birim} (onaylı kabul)"
@@ -56,7 +69,7 @@ def goster(durumlar, kisi) -> None:
     belgeli = [k for k, f in FATURALAR.items() if f.belgeli]
     h.yaz(f'<div class="m-kirinti"><a href="{h.link(s="pano")}" target="_self">Faturalar</a> / Yeni kontrol</div>'
           '<div class="m-h1">Yeni fatura kontrolü</div>')
-    kod = st.selectbox("Fatura", belgeli, format_func=lambda k: f"{FATURALAR[k].tedarikci} · {FATURALAR[k].hizmet} · Kasım 2026",
+    kod = st.selectbox("Fatura", belgeli, format_func=lambda k: f"{FATURALAR[k].tedarikci} · {FATURALAR[k].hizmet} · {donem_adi(durumlar[k].vaka)}",
                        label_visibility="collapsed", key="yeni_secim")
     f = FATURALAR[kod]
     d = durumlar[kod]
@@ -71,7 +84,13 @@ def goster(durumlar, kisi) -> None:
             h.yaz('<div style="font-weight:700;font-size:18px;margin-bottom:10px">Belgeler</div>')
             yuklenen = st.file_uploader("Dosyaları buraya bırakın — PDF, taranmış belge, fotoğraf", type=["pdf", "png", "jpg", "jpeg"],
                                         accept_multiple_files=True, key=f"yukle_{kod}")
-            tur = st.selectbox("Yüklenen belgelerin türü", list(TURLER), format_func=TURLER.get, key=f"tur_{kod}") if yuklenen else None
+            turler = {}
+            if yuklenen:
+                st.caption("Her belgenin türünü kontrol edin (dosya adından tahmin edildi):")
+                for i, dosya in enumerate(yuklenen):
+                    tahmin = tur_tahmini(dosya.name)
+                    turler[dosya.name] = st.selectbox(dosya.name, list(TURLER), index=list(TURLER).index(tahmin),
+                                                      format_func=TURLER.get, key=f"tur_{kod}_{i}_{dosya.name}")
             satirlar = []
             for b in f.belgeler:
                 tfg, tbg = h.TONLAR[{"PDF": "kirmizi", "FOTO": "amber", "XML": "mavi", "CSV": "yesil"}[b.tur]]
@@ -80,7 +99,7 @@ def goster(durumlar, kisi) -> None:
                                 f'<div class="sag">{h.pill(b.etiket, "yesil" if b.etiket != "Kurallar" else "mavi")}</div></div>')
             h.yaz("".join(satirlar))
             calistir = st.button("Kontrolü çalıştır", type="primary", width="stretch", key=f"calistir_{kod}",
-                                 disabled=kisi not in ("AA", "KY"))
+                                 disabled=kisi not in KONTROL_YETKILILERI)
             st.caption("Kontrol yeniden çalıştırılırsa bu faturadaki sorular ve onaylar sıfırlanır.")
 
     if calistir:
@@ -94,13 +113,15 @@ def goster(durumlar, kisi) -> None:
                         with tempfile.TemporaryDirectory() as tmp:
                             yol = Path(tmp) / dosya.name
                             yol.write_bytes(dosya.getvalue())
-                            c = belge_cikar(yol, tur, man.kalem, man.birim)
+                            c = belge_cikar(yol, turler[dosya.name], man.kalem, man.birim)
                         for alan in c.__dict__:
                             getattr(yeni.vaka, alan).extend(getattr(c, alan))
                         yeni.vaka.belgeler.append(dosya.name)
                     store.kaydet(yeni)
         except LLMHatasi as e:
-            st.error(f"Belgeler okunamadı: {e}")
+            st.error(f"Belgeler okunamadı. Ayrıntı: {e}")
+            st.caption("İnternet bağlantısını veya .env içindeki EACHLABS_API_KEY'i kontrol edin. "
+                       "İnternetsiz demo için USE_CACHE=1 ile kayıtlı sonuçlar kullanılabilir.")
             return
         adim_yer.markdown(h.tek(adim_html(2)), unsafe_allow_html=True)
         time.sleep(0.3)
@@ -122,5 +143,6 @@ def goster(durumlar, kisi) -> None:
                      f'<div style="background:#E6F6EE;border-radius:14px;padding:16px 20px;margin-top:14px;color:#1B7F55;font-weight:700">Fark yok · '
                      f'<a href="{h.link(s="fatura", f=kod)}" target="_self">Sonucu incele</a></div>')
         h.yaz(f'<div class="m-kart"><h3>Kontrol özeti</h3>{maddeler}{fark_kutu}</div>')
-        if kisi not in ("AA", "KY"):
-            st.caption(f"Kontrolü Muhasebe veya Satın Alma başlatır ({KISILER['AA'].ad}, {KISILER['KY'].ad}).")
+        if kisi not in KONTROL_YETKILILERI:
+            st.caption("Kontrolü Muhasebe veya Satın Alma başlatır ("
+                       + ", ".join(KISILER[k].ad for k in KONTROL_YETKILILERI) + ").")

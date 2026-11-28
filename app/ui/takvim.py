@@ -9,7 +9,7 @@ from datetime import date, timedelta
 import streamlit as st
 
 from mutabik import config
-from mutabik.portfolio import FATURALAR, PROJELER
+from mutabik.portfolio import FATURALAR, MUHASEBE, PROJELER
 
 from . import h
 
@@ -35,14 +35,14 @@ def olaylar(durumlar, sonuclar) -> list[Olay]:
         if s.kritik:
             out.append(Olay(s.kritik.son_bildirim, f"{kisa} · fesih bildirimi son gün", f.proje, "KY",
                             acil=bool(s.kritik.bulgu and s.kritik.kalan_gun >= 0)))
-        out.append(Olay(v.donem_bitis + timedelta(days=f.vade_gun), f"{kisa} · ödeme vadesi", f.proje, "AA"))
+        out.append(Olay(v.donem_bitis + timedelta(days=f.vade_gun), f"{kisa} · ödeme vadesi", f.proje, MUHASEBE))
         for y in v.yukumlulukler:
             if y.son_tarih:
                 out.append(Olay(y.son_tarih, f"{kisa} · {y.ne[:40]}", f.proje, f.sorumlu))
     ilk = next(iter(durumlar.values())).vaka.donem_bitis
     sonraki_ay_sonu = date(ilk.year + (ilk.month // 12), ilk.month % 12 + 1, 1)
     sonraki_ay_sonu = date(sonraki_ay_sonu.year, sonraki_ay_sonu.month, calendar.monthrange(sonraki_ay_sonu.year, sonraki_ay_sonu.month)[1])
-    out.append(Olay(sonraki_ay_sonu, f"{AYLAR[sonraki_ay_sonu.month - 1]} faturaları bekleniyor", None, "AA"))
+    out.append(Olay(sonraki_ay_sonu, f"{AYLAR[sonraki_ay_sonu.month - 1]} faturaları bekleniyor", None, MUHASEBE))
     return sorted(out, key=lambda o: o.tarih)
 
 

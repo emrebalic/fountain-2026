@@ -16,6 +16,7 @@ class Onay(BaseModel):
     zaman: str
     not_: str | None = None
     ozet: dict = {}
+    geri_alinabilir: bool = True  # geçmişte ERP'ye aktarılmış kayıtlar geri alınamaz
 
 
 class AjanAdimi(BaseModel):

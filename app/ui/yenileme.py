@@ -8,7 +8,7 @@ import streamlit as st
 
 from mutabik import renewal, store
 from mutabik.engine.money import D, tl_yaz, yuzde_yaz
-from mutabik.portfolio import FATURALAR, KISILER
+from mutabik.portfolio import FATURALAR, KISILER, SATINALMA
 
 from . import h
 
@@ -76,22 +76,24 @@ def goster(kod, durumlar, sonuclar, kisi) -> None:
 
         with st.container(key=f"kart_ykarar_{kod}"):
             h.yaz(f'<div style="font-weight:700;font-size:18px;margin-bottom:8px">Yenileme kararı</div>'
-                  f'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">{h.avatar("KY")}'
-                  f'<span style="color:#6B7280">Karar:</span><b>Kerem Yalçın</b></div>')
+                  f'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">{h.avatar(SATINALMA)}'
+                  f'<span style="color:#6B7280">Karar:</span><b>{h.e(KISILER[SATINALMA].ad)}</b></div>')
             if d and d.yenileme_karari:
                 st.success(f"✅ {d.yenileme_karari.karar} — {d.yenileme_karari.zaman}")
-                if kisi == "KY" and st.button("Kararı geri al", key=f"yk_geri_{kod}"):
+                if kisi == SATINALMA and st.button("Kararı geri al", key=f"yk_geri_{kod}"):
                     d.yenileme_karari = None
                     store.kaydet(d)
+                    h.bildir("Yenileme kararı geri alındı.", "↩️")
                     st.rerun()
                 return
             secenekler = ["Koşullu fesih bildirimi gönder, önerilen maddelerle yeniden müzakere et",
                           "Süresinde fesih bildirimi gönder", "Mevcut şartlarla yenilenmesine izin ver"]
-            secim = st.radio("Karar", secenekler, key=f"yk_secim_{kod}", label_visibility="collapsed", disabled=kisi != "KY")
-            if st.button("Kararı kaydet", type="primary", key=f"yk_kaydet_{kod}", width="stretch", disabled=kisi != "KY"):
+            secim = st.radio("Karar", secenekler, key=f"yk_secim_{kod}", label_visibility="collapsed", disabled=kisi != SATINALMA)
+            if st.button("Kararı kaydet", type="primary", key=f"yk_kaydet_{kod}", width="stretch", disabled=kisi != SATINALMA):
                 d.yenileme_karari = store.Onay(rol="Satın Alma", karar=secim + " (gönderim simülasyon)",
                                                zaman=store.zaman_damgasi(), not_=KISILER[kisi].ad)
                 store.kaydet(d)
+                h.bildir("Yenileme kararı kaydedildi.")
                 st.rerun()
-            if kisi != "KY":
-                st.caption("Yenileme / fesih kararı Satın Alma'dadır (Kerem Yalçın).")
+            if kisi != SATINALMA:
+                st.caption(f"Yenileme / fesih kararı Satın Alma'dadır ({KISILER[SATINALMA].ad}).")
