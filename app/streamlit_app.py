@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from mutabik import config, store
-from ui import belgeler, bulgular, muhasebe, takip, tarihler
+from ui import belgeler, bulgular, muhasebe, takip, tarihler, yenileme
 from ui.ortak import Baglam
 
 VAKALAR = {
@@ -51,4 +51,4 @@ with sekmeler[3]:
 with sekmeler[4]:
     tarihler.goster(baglam)
 with sekmeler[5]:
-    st.info("Yenileme önerisi yakında.")
+    yenileme.goster(baglam)

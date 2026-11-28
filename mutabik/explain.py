@@ -46,9 +46,36 @@ def _degerler(metin: str) -> set[Decimal]:
     return out
 
 
+_YUZDE = re.compile(r"%\s?(\d+(?:[.,]\d+)?)")
+_KESIR = re.compile(r"(?<![\d.,])0[.,]\d+")
+
+
+def _yuzdeler(metin: str) -> set[Decimal]:
+    """'%85' → 85; '0.85' → 85. Yüzdeler ayrıca eşleştirilir (küçük sayıların yanlış eşleşmesini önler)."""
+    out = {Decimal(y.replace(",", ".")).normalize() for y in _YUZDE.findall(metin)}
+    out |= {(Decimal(k.replace(",", ".")) * 100).normalize() for k in _KESIR.findall(metin)}
+    return out
+
+
+_TARIH_TR = re.compile(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b")
+_TARIH_ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+
+
+def _tarihler(metin: str) -> set[tuple[int, int, int]]:
+    out = {(int(y), int(a), int(g)) for g, a, y in _TARIH_TR.findall(metin)}
+    out |= {(int(y), int(a), int(g)) for y, a, g in _TARIH_ISO.findall(metin)}
+    return out
+
+
 def rakamlar_girdide_mi(cikti: str, girdi: str) -> bool:
+    """Çıktıdaki her yüzde, tarih ve sayı girdide de var mı? (yeni rakam üretilmemiş mi)"""
+    if not _yuzdeler(cikti) <= _yuzdeler(girdi):
+        return False
+    if not _tarihler(cikti) <= _tarihler(girdi):
+        return False
+    kalan = _TARIH_ISO.sub(" ", _TARIH_TR.sub(" ", _YUZDE.sub(" ", cikti)))
     girdi_degerleri = _degerler(girdi)
-    for t in _SAYI.findall(cikti):
+    for t in _SAYI.findall(kalan):
         tr = t.replace(".", "").replace(",", ".")
         en = t.replace(",", "")
         try:
@@ -59,11 +86,6 @@ def rakamlar_girdide_mi(cikti: str, girdi: str) -> bool:
             adaylar.add(Decimal(en).normalize())
         except InvalidOperation:
             pass
-        if re.fullmatch(r"\d{1,2}\.\d{1,2}\.\d{4}", t):  # tarih
-            adaylar = {Decimal(p).normalize() for p in t.split(".")}
-            if not adaylar <= girdi_degerleri:
-                return False
-            continue
         if not adaylar & girdi_degerleri:
             return False
     return True
