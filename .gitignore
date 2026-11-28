@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Mutabık: demo çalışma durumu
+data/state/
+.claude/

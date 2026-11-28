@@ -1,0 +1,62 @@
+"""Vaka durumunun kalıcılığı (demo için JSON: data/state/<vaka>.json)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from pydantic import BaseModel
+
+from mutabik import config
+from mutabik.models import TakipMesaji, Vaka
+
+
+class Onay(BaseModel):
+    rol: str
+    karar: str
+    zaman: str
+    not_: str | None = None
+    ozet: dict = {}
+
+
+class AjanAdimi(BaseModel):
+    zaman: str
+    tur: str  # arac | dusunce | hata
+    metin: str
+
+
+class VakaDurumu(BaseModel):
+    kod: str
+    vaka: Vaka | None = None
+    mesajlar: list[TakipMesaji] = []
+    ajan_kaydi: list[AjanAdimi] = []
+    muhasebe_onayi: Onay | None = None
+    yenileme_karari: Onay | None = None
+    aciklamalar: dict[str, str] = {}
+
+
+def zaman_damgasi() -> str:
+    """Kayıt zamanı: demo tarihi + saat (hesaplarda kullanılmaz)."""
+    return f"{config.demo_today():%d.%m.%Y} {datetime.now():%H:%M}"
+
+
+def _yol(kod: str):
+    return config.STATE_DIR / f"{kod}.json"
+
+
+def yukle(kod: str) -> VakaDurumu:
+    yol = _yol(kod)
+    if yol.exists():
+        return VakaDurumu.model_validate_json(yol.read_text(encoding="utf-8"))
+    return VakaDurumu(kod=kod)
+
+
+def kaydet(durum: VakaDurumu) -> None:
+    config.STATE_DIR.mkdir(parents=True, exist_ok=True)
+    _yol(durum.kod).write_text(durum.model_dump_json(indent=2), encoding="utf-8")
+
+
+def sifirla(kod: str) -> VakaDurumu:
+    yol = _yol(kod)
+    if yol.exists():
+        yol.unlink()
+    return VakaDurumu(kod=kod)
