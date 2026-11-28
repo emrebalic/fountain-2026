@@ -21,6 +21,7 @@ TONLAR = {
 
 CSS = """
 <style>
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&display=swap");
 :root{--bg:#F5F6FA;--kart:#FFFFFF;--cizgi:#E7E9F0;--yazi:#1C2130;--soluk:#6B7280;--ana:#2F6FED;}
 html, body, [class*="css"], .stApp {font-family: "Inter","Segoe UI",system-ui,-apple-system,sans-serif;}
 .stApp {background: var(--bg);}
@@ -31,8 +32,9 @@ header[data-testid="stHeader"]{display:none;}
 [data-testid="stSidebar"] .block-container, [data-testid="stSidebarContent"]{padding-top:.6rem;}
 [data-testid="stSidebarHeader"]{display:none;}
 a.m-link, a.m-link:hover{text-decoration:none;color:inherit;}
-.m-logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:var(--yazi);margin:6px 4px 18px;}
-.m-logo .kutu{width:34px;height:34px;border-radius:9px;background:var(--ana);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;}
+.m-logo,.m-marka{font-family:"Fraunces","Georgia","Times New Roman",serif !important;font-weight:700;letter-spacing:-0.01em;color:var(--yazi);}
+.m-logo{font-size:26px;margin:6px 4px 18px;}
+.m-marka{font-size:24px;}
 .m-org{display:flex;align-items:center;gap:10px;margin:0 4px 14px;}
 .m-org .ad{font-weight:700;color:var(--yazi);line-height:1.1;} .m-org .alt{font-size:12.5px;color:var(--soluk);}
 .m-nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:#374151;font-weight:500;margin-bottom:3px;font-size:15px;}

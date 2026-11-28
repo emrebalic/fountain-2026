@@ -59,7 +59,7 @@ aktif_nav = {"fatura": "pano", "yeni": "pano", "yenileme": "kritik"}.get(sayfa, 
 with st.sidebar:
     ad, alt, kisa = ORGANIZASYON
     parcalar = [
-        '<div class="m-logo"><span class="kutu">✓</span>Mutabık</div>',
+        '<div class="m-logo">Mutabık</div>',
         f'<div class="m-org">{h.logo_kutu(kisa, "#E8590C", 40)}<div><div class="ad">{ad}</div><div class="alt">{alt}</div></div></div>',
     ]
     for kod, ikon, etiket, rozet, ton in NAV:
