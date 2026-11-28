@@ -34,14 +34,21 @@ CSS = """
 @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@800&display=swap");
 :root{--zemin:#FFFFFF;--yuzey:#F7F8FA;--cizgi:#E5E7EB;--cizgi-a:#EEF0F3;--yazi:#111827;--soluk:#6B7280;--silik:#9CA3AF;
 --ana:#1E2A4F;--ana-a:#EEF1F8;--yz:#6E56CF;--yz-a:#F6F4FE;--risk:#D92D20;--yakin:#DC6803;--ok:#067647;}
-.stApp{background:var(--zemin);}
+/* Zemin: logodaki lacivert (#1E3F8A) ve morun (#635BFF) çok soluk tonlarıyla köşelerden yumuşak geçiş */
+.stApp{background:
+  radial-gradient(900px 520px at 0% 0%, rgba(30,63,138,.075), transparent 70%),
+  radial-gradient(1000px 560px at 100% 0%, rgba(99,91,255,.08), transparent 70%),
+  radial-gradient(900px 600px at 100% 100%, rgba(99,91,255,.035), transparent 70%),
+  linear-gradient(180deg, #F8FAFF 0%, #FCFCFF 45%, #FFFFFF 100%);background-attachment:fixed;}
+[data-testid="stMain"],[data-testid="stHeader"]{background:transparent;}
 /* Streamlit, paragraf boşluğunu telafi için her markdown bloğuna negatif alt boşluk verir. Paragrafsız HTML
    bloklarımızda bu, yazının satır / kutu çizgisinin dışına taşmasına yol açar; orada kapatılır. */
 [data-testid="stMarkdownContainer"]:not(:has(p)){margin-bottom:0 !important;}
 header[data-testid="stHeader"]{display:none;}
 #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"]{display:none;}
 .block-container{padding-top:1rem;padding-bottom:3rem;max-width:1440px;}
-[data-testid="stSidebar"]{border-right:1px solid var(--cizgi);min-width:236px;max-width:236px;}
+[data-testid="stSidebar"]{border-right:1px solid rgba(30,63,138,.08);min-width:236px;max-width:236px;background:rgba(247,248,252,.72) !important;backdrop-filter:blur(6px);}
+[data-testid="stSidebar"] > div{background:transparent !important;}
 [data-testid="stSidebarContent"]{padding-top:.4rem;}
 [data-testid="stSidebarHeader"]{display:none;}
 .st-key-menu [data-testid="stVerticalBlock"],.st-key-menu{gap:2px !important;}

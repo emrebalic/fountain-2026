@@ -258,7 +258,7 @@ Kasım 2026 dönemi, demo tarihi 28.11.2026.
 
 ## 7. Arayüz (Streamlit)
 
-**Tasarım:** Linear tabanlı, Stripe dokunuşlu sade arayüz. Beyaz ve çok açık gri zemin; ana renk koyu lacivert;
+**Tasarım:** Linear tabanlı, Stripe dokunuşlu sade arayüz. Beyaz zemin, köşelerden logodaki lacivert ve morun çok soluk tonlarıyla yumuşak geçiş; ana renk koyu lacivert;
 yapay zekâ çıktıları (açıklama, soru taslağı, madde önerisi) mor. Durum renkleri: kırmızı kritik (30 gün içinde son
 tarih, SLA ihlali), turuncu uyarı (faturada fark, inceleme gerekli, çakışma, 90 gün içinde son tarih), mavi beklemede
 (iş sahibi cevabı / insan onayı), yeşil onaylı / uyumlu. Inter fontu (yoksa sistem fontu), 6 px köşeler, ince gri çizgiler, sık satırlı tablolar, sağa hizalı
