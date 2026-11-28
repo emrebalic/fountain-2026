@@ -14,7 +14,7 @@ Mutabık, dış kaynak hizmet faturalarını ödemeden önce sözleşmeye, hizme
 ## Teknik tercihler
 
 - Python 3.11+, paket yönetimi `uv`
-- Arayüz: Streamlit
+- Arayüz: Streamlit (M0–M6 bununla biter). Zaman kalırsa ikinci arayüz olarak `web/` altında Next.js + shadcn kurulur: `npx shadcn@latest init --preset b3ZzClDEum --template next`. Bu durumda Python motoru bir API (FastAPI) ile sunulur; hesaplar yine `mutabik/engine/` içinde kalır.
 - Veri modelleri: Pydantic v2; kalıcı veri: SQLite (veya demo için JSON)
 - Testler: pytest. `tests/test_acceptance.py`'deki beklenen değerler `docs/SPEC.md` §6'dan gelir ve **her zaman geçmelidir.**
 - LLM sağlayıcısı ortam değişkeniyle seçilir (`LLM_PROVIDER=anthropic` veya `eachlabs`). Tüm LLM çağrıları `mutabik/llm/client.py` üzerinden geçer.
