@@ -199,3 +199,8 @@ class TakipMesaji(BaseModel):
     kaynaklar: list[str] = []
     durum: Literal["taslak", "gonderildi", "cevaplandi"] = "taslak"
     cevap: str | None = None
+    hedef_kayit: str | None = None  # sorulan kabul kaydının kaynağı
+    acik_karar: Literal["onay", "ret"] | None = None  # iş sahibinin arayüzde açıkça seçtiği karar
+    cevaplayan: str | None = None
+    ajan_yorumu: str | None = None  # onay | ret | belirsiz
+    sonuc: str | None = None

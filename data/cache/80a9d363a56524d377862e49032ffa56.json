@@ -1,0 +1,12 @@
+{
+  "etiket": "ajan:vaka2_yildiz_parlak:0",
+  "model": "anthropic/claude-haiku-4.5",
+  "icerik": "Eksik kanıt bulgularını getiriyorum.",
+  "arac_cagrilari": [
+    {
+      "id": "toolu_01M36cSdErCFwMEX768vzJrv",
+      "ad": "bulgulari_getir",
+      "argumanlar": {}
+    }
+  ]
+}

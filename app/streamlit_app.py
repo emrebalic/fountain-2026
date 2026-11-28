@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from mutabik import config, store
-from ui import belgeler, bulgular, muhasebe
+from ui import belgeler, bulgular, muhasebe, takip
 from ui.ortak import Baglam
 
 VAKALAR = {
@@ -19,8 +19,13 @@ st.set_page_config(page_title="Mutabık", page_icon="🧾", layout="wide")
 with st.sidebar:
     st.title("Mutabık")
     st.caption("Yapay zekâ okur ve yorumlar, kod hesaplar, insan onaylar.")
-    kod = st.selectbox("Vaka", list(VAKALAR), format_func=VAKALAR.get)
-    rol = st.radio("Rol", ROLLER)
+    # Adres çubuğundan seçilebilir: ?vaka=vaka2_yildiz_parlak&rol=Muhasebe
+    qp = st.query_params
+    vaka_idx = list(VAKALAR).index(qp["vaka"]) if qp.get("vaka") in VAKALAR else 0
+    rol_idx = ROLLER.index(qp["rol"]) if qp.get("rol") in ROLLER else 0
+    kod = st.selectbox("Vaka", list(VAKALAR), index=vaka_idx, format_func=VAKALAR.get)
+    rol = st.radio("Rol", ROLLER, index=rol_idx)
+    st.query_params.update({"vaka": kod, "rol": rol})
     st.divider()
     st.caption(f"Demo tarihi: {config.demo_today():%d.%m.%Y}")
     st.caption("Önbellekten çalışıyor" if config.use_cache() else "Canlı LLM (önbellek varsa kullanılır)")
@@ -40,7 +45,7 @@ with sekmeler[0]:
 with sekmeler[1]:
     bulgular.goster(baglam)
 with sekmeler[2]:
-    st.info("Takip ajanı yakında.")
+    takip.goster(baglam)
 with sekmeler[3]:
     muhasebe.goster(baglam)
 with sekmeler[4]:

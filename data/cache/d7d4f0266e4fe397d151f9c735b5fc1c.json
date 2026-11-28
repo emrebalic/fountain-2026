@@ -1,0 +1,6 @@
+{
+  "etiket": "ajan:vaka2_yildiz_parlak:2",
+  "model": "anthropic/claude-haiku-4.5",
+  "icerik": "**Sonuç:**\n\nKabul kaydı güncellemesinde teknik bir sorun oluştu (hedef kayıt bulunamadı), ancak hesap yeniden hesaplanmıştır. M1 mesajının onaylanması sonrasında:\n- **Doğru net tutar**: 109.880 TL\n- **Faturalanan net tutar**: 116.840 TL  \n- **Net fark**: 6.960 TL (fazla faturalama)\n\nKat 2 tadilat temizliği (2.760 TL) iş sahibi tarafından onaylanmıştır; kalan doğrulanamayan tutar 2.760 TL'dir.",
+  "arac_cagrilari": []
+}

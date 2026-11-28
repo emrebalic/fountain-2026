@@ -1,0 +1,18 @@
+{
+  "etiket": "ajan:vaka2_yildiz_parlak:1",
+  "model": "anthropic/claude-haiku-4.5",
+  "icerik": "Bir bulgu var ve henüz sorulmamış. Soru taslağı yazıyorum.",
+  "arac_cagrilari": [
+    {
+      "id": "toolu_01Cij1iczS3d6ZC5VbK15T1u",
+      "ad": "mesaj_taslagi_yaz",
+      "argumanlar": {
+        "bulgu_id": "eksik_kanit:temizlik:Saha fişi SF-1126, el yazısı ek satır (Ek temizlik kat 2 tadilat, 22-27-29.11, imza okunaksız, ad soyad belirsiz)",
+        "soru": "Saha fişi SF-1126'daki el yazısı ek satırda (22-27-29 Kasım, Kat 2 tadilat temizliği, 2.760 TL) imza ve ad-soyadı okunaksız. Bu hizmet gerçekten yapıldı mı?",
+        "kaynaklar": [
+          "Saha fişi SF-1126, el yazısı ek satır (Ek temizlik kat 2 tadilat, 22-27-29.11, imza okunaksız, ad soyad belirsiz)"
+        ]
+      }
+    }
+  ]
+}
