@@ -35,22 +35,23 @@ def _tespitler(durumlar, sonuclar) -> None:
         return (f'<div class="oge"><i style="background:{h.TONLAR[ton][2]}"></i><div class="sol">{sol}</div>'
                 f'<div class="sag">{sag}</div></div>')
 
-    govde = ['<div class="grup">Riskler</div>']
-    govde += [oge(ton, f"<b>{h.e(ted)}</b> · {h.e(baslik)}", h.tutar(t, "risk") if t else "")
+    govde = ['<div class="grup" style="padding-top:10px">Riskler</div>']
+    govde += [oge(ton, h.ikili(f"<b>{h.e(ted)}</b>", h.e(baslik)), h.tutar(t, "risk") if t else "")
               for t, ton, ted, baslik in riskler] or [oge("ok", "Açık risk yok")]
     govde.append('<div class="grup">Yaklaşan tarihler</div>')
     for kod, k in tarihler[:5]:
         ton = h.kalan_gun_tonu(k.kalan_gun, bool(k.otomatik_yenileme_ay))
-        govde.append(oge(ton, f"<b>{h.e(ortak.tedarikci_kisa(kod))}</b> · fesih bildirimi son günü "
-                              f'<span class="m-soluk">{tarih_yaz(k.son_bildirim)}</span>',
-                         f'<span style="color:{h.TONLAR[ton][0]};font-weight:600">{k.kalan_gun} gün</span>'))
+        govde.append(oge(ton, h.ikili(f"<b>{h.e(ortak.tedarikci_kisa(kod))}</b>",
+                                      f'Fesih bildirimi son günü <span class="m-sayi">{tarih_yaz(k.son_bildirim)}</span>'),
+                         f'<span class="m-sayi" style="color:{h.TONLAR[ton][0]};font-weight:600">{k.kalan_gun} gün</span>'))
     govde.append('<div class="grup">Yükümlülükler</div>')
-    govde += [oge("ana", f"<b>{h.e(ortak.tedarikci_kisa(kod))}</b> · {h.e(y.ne)}",
+    govde += [oge("ana", h.ikili(f"<b>{h.e(ortak.tedarikci_kisa(kod))}</b>", h.e(y.ne)),
                   f'<span class="m-soluk m-kucuk">{h.e(h.madde_kisa(y.kaynak))}</span>')
               for kod, y in yukumlulukler[:6]] or [oge("gri", "Süreli yükümlülük bulunmadı")]
-    h.yaz(f'<div class="m-panel"><div class="bas"><b>Tespitler</b>{h.rozet("Yapay zekâ + kod", "yz")}</div>'
-          f'{"".join(govde)}<div style="padding:8px 14px;font-size:12px;color:#6B7280;border-top:1px solid #EEF0F3">'
-          f"Belgeleri yapay zekâ okudu; tutarlar, oranlar ve tarihler kodla hesaplandı.</div></div>")
+    # Başlık, soldaki "Sözleşmeler" bölüm başlığıyla aynı hizada dursun diye panelin dışında.
+    h.bolum("Tespitler", h.rozet("Yapay zekâ + kod", "yz"))
+    h.yaz(f'<div class="m-panel">{"".join(govde)}<div style="padding:8px 14px;font-size:12px;color:#6B7280;'
+          f'border-top:1px solid #EEF0F3">Belgeleri yapay zekâ okudu; tutarlar, oranlar ve tarihler kodla hesaplandı.</div></div>')
     st.write("")
     nav.link("faturalar", "Fatura bulgularına git", icon=":material/arrow_forward:")
     nav.link("kritik", "Kritik tarihlere git", icon=":material/arrow_forward:")
@@ -80,7 +81,7 @@ def goster(durumlar, sonuclar, kisi) -> None:
 
     sol, sag = st.columns([2.7, 1], gap="medium")
     with sol:
-        h.bolum("Sözleşmeler", "Satıra tıklayınca sözleşme ayrıntısı açılır")
+        h.bolum("Sözleşmeler", "Tedarikçi adına tıklayınca sözleşme ayrıntısı açılır")
         satirlar = []
         for kod, f in FATURALAR.items():
             d, s = durumlar[kod], sonuclar[kod]
@@ -94,9 +95,9 @@ def goster(durumlar, sonuclar, kisi) -> None:
                 h.fark(s.fark_net),
                 h.etiket(metin, ton),
             ]))
-        h.satir_tablosu("genel", [("Tedarikçi", 1.8, "sol"), ("Hizmet", 1.5, "sol"), ("Son bildirim", 1.1, "sol"),
+        h.satir_tablosu("genel", [("Tedarikçi", 1.7, "sol"), ("Hizmet", 1.4, "sol"), ("Son bildirim", 1.1, "sol"),
                                   ("SLA", .9, "sol"), (f"{donem.split()[0]} faturası", 1.2, "sag"),
-                                  ("Fark", 1.1, "sag"), ("Durum", 1.5, "sol")], satirlar)
+                                  ("Fark", 1.1, "sag"), ("Durum", 1.7, "sol")], satirlar)
         st.caption("Son bildirim: sözleşmenin otomatik uzamaması için fesih bildiriminin yapılması gereken son gün. "
                    "30 gün ve altı kırmızı, 90 gün ve altı turuncu. " + ortak.SLA_ACIKLAMA)
     with sag:

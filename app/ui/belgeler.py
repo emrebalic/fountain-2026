@@ -60,5 +60,5 @@ def liste(kod: str, vaka, anahtar: str, filtre=None, baslik: str = "Belgeler") -
             f'<span class="m-soluk">{h.e(b.ozet)}</span>',
             ac,
         ]))
-    h.satir_tablosu(f"belge_{anahtar}", [("Belge", 3, "sol"), ("Tür", 1.8, "sol"), ("Dosya", 1.5, "sol"), ("", .7, "sol")],
+    h.satir_tablosu(f"belge_{anahtar}", [("Belge", 3, "sol"), ("Tür", 1.6, "sol"), ("Dosya", 1.8, "sol"), ("", .8, "sol")],
                     satirlar)

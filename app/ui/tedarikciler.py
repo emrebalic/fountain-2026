@@ -25,7 +25,7 @@ def liste(durumlar, sonuclar) -> None:
         satirlar.append((kod, [
             nav.linkci("tedarikciler", f.tedarikci, t=kod),
             h.ikili(h.e(f.hizmet), h.e(PROJELER[f.proje].ad)),
-            h.ikili(h.e(temsilci.ad), h.e(temsilci.eposta)),
+            h.ikili(h.e(temsilci.ad), f'<span class="m-kir">{h.e(temsilci.eposta)}</span>'),
             ortak.sla_hucre(d, s),
             h.fark(s.fark_net),
             f'<span class="m-sayi">{s.sure.bitis:%d.%m.%Y}</span>' if s.sure else "—",
@@ -73,7 +73,7 @@ def detay(kod, durumlar, sonuclar) -> None:
     h.sayfa_basi("Tedarikçiler", f"{h.e(f.tedarikci)} {h.etiket(metin, ton)}",
                  f"{h.e(f.tedarikci_unvan)} · {h.e(f.hizmet)} · {h.e(PROJELER[f.proje].ad)}")
     h.serit([
-        ("Temsilci", h.e(temsilci.ad), f"{h.e(temsilci.eposta)} · {h.e(temsilci.telefon)}", None),
+        ("Temsilci", h.e(temsilci.ad), f'<span class="m-kir">{h.e(temsilci.eposta)}</span><br>{h.e(temsilci.telefon)}', None),
         ("İş sahibi (Atlas)", h.e(sahip.ad), h.e(sahip.unvan), None),
         (f"{donem_adi(v)} faturası", tl_yaz(s.faturalanan_net), "KDV hariç", None),
         ("Fark", tl_yaz(s.fark_net) if s.fark_net > 0 else "Yok", "ödeme öncesi yakalandı" if s.fark_net > 0 else "uyumlu",
@@ -123,7 +123,7 @@ def detay(kod, durumlar, sonuclar) -> None:
         h.bolum("Kişiler", "")
         h.yaz(h.tablo([("Taraf", "sol"), ("Kişi", "sol"), ("İletişim", "sol")], [
             ["Tedarikçi", f"{h.e(temsilci.ad)}<span class='m-ikincil'>{h.e(temsilci.unvan)}</span>",
-             f"{h.e(temsilci.eposta)}<span class='m-ikincil'>{h.e(temsilci.telefon)}</span>"],
+             f"<span class='m-kir'>{h.e(temsilci.eposta)}</span><span class='m-ikincil'>{h.e(temsilci.telefon)}</span>"],
             ["İş sahibi", f"{h.e(sahip.ad)}<span class='m-ikincil'>{h.e(sahip.unvan)}</span>", "Atlas Lojistik"],
         ]))
         st.caption("İletişim bilgileri demo için uydurulmuştur.")

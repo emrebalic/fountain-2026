@@ -65,6 +65,7 @@ def goster(kod, durumlar, sonuclar, kisi) -> None:
             with st.spinner("Geçmiş sapmalardan madde taslağı yazılıyor…"):
                 st.session_state[anahtar] = renewal.oneri_yaz(a)
         o = st.session_state[anahtar]
+        h.bolum("Önerilen madde", "")  # soldaki grafik başlığıyla aynı hizada
         with st.container(key=f"kutu_oneri_{kod}"):
             h.yaz(f'<div style="margin-bottom:8px">{h.etiket(renewal.TASLAK_ETIKETI, "yz")}</div>'
                   f'<div style="font-weight:600;font-size:16px;margin-bottom:6px">{h.e(o.madde_basligi)}</div>')

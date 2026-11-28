@@ -31,6 +31,9 @@ CSS = """
 :root{--zemin:#FFFFFF;--yuzey:#F7F8FA;--cizgi:#E5E7EB;--cizgi-a:#EEF0F3;--yazi:#111827;--soluk:#6B7280;--silik:#9CA3AF;
 --ana:#1E2A4F;--ana-a:#EEF1F8;--yz:#6E56CF;--yz-a:#F6F4FE;--risk:#D92D20;--yakin:#DC6803;--ok:#067647;}
 .stApp{background:var(--zemin);}
+/* Streamlit, paragraf boşluğunu telafi için her markdown bloğuna negatif alt boşluk verir. Paragrafsız HTML
+   bloklarımızda bu, yazının satır / kutu çizgisinin dışına taşmasına yol açar; orada kapatılır. */
+[data-testid="stMarkdownContainer"]:not(:has(p)){margin-bottom:0 !important;}
 header[data-testid="stHeader"]{display:none;}
 #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"]{display:none;}
 .block-container{padding-top:1rem;padding-bottom:3rem;max-width:1440px;}
@@ -74,9 +77,10 @@ header[data-testid="stHeader"]{display:none;}
 /* HTML tablo */
 .m-tablo{width:100%;border-collapse:collapse;font-size:13.5px;}
 .m-tablo th{font-size:12px;font-weight:500;color:var(--soluk);text-align:left;padding:7px 10px;border-bottom:1px solid var(--cizgi);background:var(--yuzey);white-space:nowrap;}
-.m-tablo td{padding:8px 10px;border-bottom:1px solid var(--cizgi-a);color:var(--yazi);vertical-align:top;}
+.m-tablo td{padding:8px 10px;border-bottom:1px solid var(--cizgi-a);color:var(--yazi);vertical-align:middle;overflow-wrap:break-word;}
+.m-kir{overflow-wrap:anywhere;}
 .m-tablo tr:last-child td{border-bottom:none;}
-.m-tablo .sag,.m-th.sag{text-align:right;}
+.m-tablo .sag,.m-th.sag{text-align:right;overflow-wrap:normal;white-space:nowrap;}
 .m-tablo tr.belirsiz td{background:#FFFAEB;}
 .m-tablo tr.gecersiz td{color:var(--silik);}
 .m-cerceve{border:1px solid var(--cizgi);border-radius:6px;overflow:hidden;background:#fff;}
@@ -102,9 +106,10 @@ div[class*="st-key-tsat_"] [data-testid="stPageLink"] a:hover span{text-decorati
 div[class*="st-key-tsat_"] .stButton>button{min-height:28px;padding:2px 10px;font-size:12.5px;}
 
 /* Etiketler */
-.m-etiket{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;white-space:nowrap;
+.m-etiket{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;white-space:nowrap;max-width:100%;
   border:1px solid var(--cizgi);border-radius:5px;padding:1px 7px;background:#fff;color:#344054;}
-.m-etiket i{width:7px;height:7px;border-radius:50%;display:inline-block;}
+.m-etiket i{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0;}
+.m-td .m-etiket{white-space:normal;line-height:1.3;}
 .m-rozet{display:inline-block;font-size:12px;font-weight:600;border-radius:5px;padding:1px 7px;white-space:nowrap;}
 .m-av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-weight:600;flex-shrink:0;}
 
@@ -144,7 +149,7 @@ div[class*="st-key-tsat_"] .stButton>button{min-height:28px;padding:2px 10px;fon
 .stButton>button,.stDownloadButton>button{border-radius:6px;font-weight:500;min-height:34px;font-size:13.5px;}
 .stButton>button[kind="primary"]{background:var(--ana);border-color:var(--ana);}
 .stButton>button[kind="primary"]:hover{background:#2A3A68;border-color:#2A3A68;}
-.stButton>button[kind="primary"]:disabled{background:#D0D5DD;border-color:#D0D5DD;color:#fff;}
+.stButton>button[kind="primary"]:disabled{background:#F2F4F7;border-color:#E5E7EB;color:#667085;}
 .stTextInput input{font-size:13.5px;}
 div[class*="st-key-kutu_"]{border:1px solid var(--cizgi);border-radius:6px;padding:14px 16px;background:#fff;}
 div[class*="st-key-yenikontrol"] [data-testid="stPageLink"] a{background:var(--ana);border-radius:6px;padding:4px 12px;}
@@ -275,8 +280,9 @@ def bolum(baslik: str, sag: str = "", yer=None) -> None:
 
 
 def tablo(sutunlar: list[tuple[str, str]], satirlar: list[list[str]], siniflar: list[str] | None = None,
-          baslikli: bool = True) -> str:
-    """Salt okunur HTML tablo. sutunlar: (başlık, 'sol'|'sag'); hücreler hazır HTML."""
+          baslikli: bool = True, genislikler: list[int] | None = None) -> str:
+    """Salt okunur HTML tablo. sutunlar: (başlık, 'sol'|'sag'); hücreler hazır HTML.
+    genislikler: sütun yüzdeleri (verilirse tablo sabit düzende çizilir, sütunlar sıkışmaz)."""
     bas = "".join(f'<th class="{"sag" if h == "sag" else ""}">{e(b)}</th>' for b, h in sutunlar)
     bas = f"<thead><tr>{bas}</tr></thead>" if baslikli else ""
     govde = []
@@ -284,7 +290,12 @@ def tablo(sutunlar: list[tuple[str, str]], satirlar: list[list[str]], siniflar: 
         sinif = siniflar[i] if siniflar else ""
         govde.append(f'<tr class="{sinif}">' + "".join(
             f'<td class="{"sag" if h == "sag" else ""}">{c}</td>' for c, (_, h) in zip(satir, sutunlar)) + "</tr>")
-    return f'<div class="m-cerceve"><table class="m-tablo">{bas}<tbody>{"".join(govde)}</tbody></table></div>'
+    duzen, kolonlar = "", ""
+    if genislikler:
+        duzen = ' style="table-layout:fixed"'
+        kolonlar = "<colgroup>" + "".join(f'<col style="width:{g}%">' for g in genislikler) + "</colgroup>"
+    return (f'<div class="m-cerceve"><table class="m-tablo"{duzen}>{kolonlar}{bas}<tbody>{"".join(govde)}</tbody>'
+            "</table></div>")
 
 
 def satir_tablosu(anahtar: str, sutunlar: list[tuple[str, float, str]], satirlar: list[tuple[str, list]],
@@ -301,7 +312,7 @@ def satir_tablosu(anahtar: str, sutunlar: list[tuple[str, float, str]], satirlar
     for i, (sk, hucreler) in enumerate(satirlar):
         if gruplar and i in gruplar:
             with st.container(key=f"tgrup_{anahtar}_{i}"):
-                yaz(gruplar[i])
+                yaz(f'<div style="display:flex;align-items:center;gap:6px">{gruplar[i]}</div>')
         son = "tson_" if i == len(satirlar) - 1 else ""
         with st.container(key=f"tsat_{son}{anahtar}_{sk}"):
             for c, h_, (_, _, hz) in zip(st.columns(genislik, vertical_alignment="center"), hucreler, sutunlar):

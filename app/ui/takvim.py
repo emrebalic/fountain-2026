@@ -72,6 +72,7 @@ def goster(durumlar, sonuclar) -> None:
 
     sol, sag_kol = st.columns([2.4, 1], gap="medium")
     with sol:
+        h.bolum("Ay görünümü", f"{AYLAR[ay - 1]} {yil}")  # sağdaki ajanda başlığıyla aynı hizada
         hucreler = []
         for g in calendar.Calendar(firstweekday=0).itermonthdates(yil, ay):
             olay_html = "".join(

@@ -65,7 +65,7 @@ def goster(durumlar, sonuclar, kisi) -> None:
             if any(m.durum == "gonderildi" for m in d.mesajlar):
                 notlar.append(f"{KISILER[f.sorumlu].ad} cevabı bekleniyor")
             if d.muhasebe_onayi:
-                notlar.append(d.muhasebe_onayi.karar.split(":")[0].split("(")[0].strip())
+                notlar.append(f"{d.muhasebe_onayi.not_ or 'Muhasebe'} · {d.muhasebe_onayi.zaman.split()[0]}")
             bulgu = ", ".join(dict.fromkeys(ortak.bulgu_basligi(b, ortak.bulgu_birimi(s, b)) for b in ortak.para_bulgulari(s)))
             satirlar.append((kod, [
                 nav.linkci("faturalar", f.tedarikci, f=kod),

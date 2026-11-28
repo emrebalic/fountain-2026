@@ -51,7 +51,7 @@ def kural_tablosu(v, gecersiz: set[tuple[str, str]]) -> None:
                          f'<span class="m-soluk m-kucuk">{h.e(x.kaynak)}</span>', f"{x.kayit.guven:.2f}", h.etiket(durum, ton)])
         siniflar.append("gecersiz" if gecmedi else "belirsiz" if x.belirsiz else "")
     h.yaz(h.tablo([("Madde", "sol"), ("Konu", "sol"), ("Kural", "sol"), ("Değer", "sol"), ("Kaynak", "sol"),
-                   ("Güven", "sag"), ("Durum", "sol")], hucreler, siniflar))
+                   ("Güven", "sag"), ("Durum", "sol")], hucreler, siniflar, genislikler=[9, 9, 23, 22, 17, 6, 14]))
 
 
 def goster(kod, durumlar, sonuclar, kisi) -> None:
@@ -78,8 +78,8 @@ def goster(kod, durumlar, sonuclar, kisi) -> None:
     sure = s.sure
     sozlesme_belgeleri = [b for b in belge_listesi(kod) if b.sozlesme_belgesi]
     h.serit([
-        ("Süre", f"{tarih_yaz(sure.baslangic) if sure and sure.baslangic else '—'} – {tarih_yaz(sure.bitis) if sure else '—'}",
-         None, None),
+        ("Bitiş", tarih_yaz(sure.bitis) if sure else "—",
+         f"başlangıç {tarih_yaz(sure.baslangic)}" if sure and sure.baslangic else None, None),
         ("Otomatik yenileme", f"{sure.otomatik_yenileme_ay} ay" if sure and sure.otomatik_yenileme_ay else "Yok",
          f"fesih bildirimi {sure.fesih_ihbar_gun} gün önce" if sure else None, None),
         ("Son bildirim günü", f"{s.kritik.son_bildirim:%d.%m.%Y}" if s.kritik else "—",
