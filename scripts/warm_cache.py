@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.environ["USE_CACHE"] = "0"
 
-from mutabik import config  # noqa: E402
+from mutabik import config, renewal  # noqa: E402
+from mutabik.explain import aciklama_yaz  # noqa: E402
 from mutabik.engine.money import tl_yaz, yuzde_yaz  # noqa: E402
 from mutabik.engine.summary import vaka_hesapla  # noqa: E402
 from mutabik.extract.extractor import vaka_yukle  # noqa: E402
@@ -42,3 +43,20 @@ for kod in VAKALAR:
         print(f"  son bildirim {s.kritik.son_bildirim:%d.%m.%Y}, kalan {s.kritik.kalan_gun} gün")
     for b in s.bulgular:
         print(f"  - [{b.tur}] {b.baslik}: {b.aciklama[:110]}")
+
+    # İnternetsiz demo için açıklamaları da önbelleğe al (belirsiz kayıtlar onaylanmış hâli dahil)
+    durumlar = [vaka]
+    if any(k.durum == "belirsiz" for k in vaka.kabul_kayitlari):
+        onayli = vaka.model_copy(deep=True)
+        onayli.kabul_kayitlari = [k.onayla("İş sahibi") if k.durum == "belirsiz" else k for k in onayli.kabul_kayitlari]
+        durumlar.append(onayli)
+    for v in durumlar:
+        for b in vaka_hesapla(v, config.demo_today()).bulgular:
+            if b.tur in ("miktar_farki", "fiyat_farki", "sla_indirimi", "eksik_kanit"):
+                metin, llm = aciklama_yaz(b)
+                print(f"  açıklama [{b.tur}] {'LLM' if llm else 'ŞABLON'}: {metin[:90]}")
+
+    a = renewal.analiz(kod)
+    if a and a.veri_yeterli:
+        o = renewal.oneri_yaz(a)
+        print(f"  yenileme önerisi: {'LLM' if o.llm else 'ŞABLON'} — {o.madde_basligi}")
