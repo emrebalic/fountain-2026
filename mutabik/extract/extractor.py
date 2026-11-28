@@ -90,6 +90,19 @@ def belge_cikar(yol: Path, tur: str, kalem: str, birim: str) -> BelgeCiktisi:
     raise LLMHatasi(f"{yol.name} okunamadı: {son_hata}")
 
 
+def _kaynak_adlandir(c: BelgeCiktisi, b: BelgeTanimi) -> BelgeCiktisi:
+    """Model kaynağa dosya adını yazdıysa ('ek_protokol_2.pdf, Madde 1') belgenin görünen adını koy."""
+    for liste in c.__dict__.values():
+        for k in liste:
+            kaynak = k.kaynak.strip()
+            if kaynak.lower().startswith(b.dosya.lower()):
+                kalan = kaynak[len(b.dosya):].lstrip(" ,:-–")
+                k.kaynak = f"{b.ad}, {kalan}" if kalan else b.ad
+            elif b.dosya.lower() not in kaynak.lower() and not kaynak.lower().startswith(b.ad.lower()[:6]):
+                k.kaynak = f"{b.ad} — {kaynak}"
+    return c
+
+
 def _ayni_kabul(a: KabulKaydi, b: KabulKaydi) -> bool:
     return (a.kalem, a.miktar, a.baslangic, a.bitis) == (b.kalem, b.miktar, b.baslangic, b.bitis)
 
@@ -110,7 +123,7 @@ def vaka_yukle(klasor: Path, ilerleme=None) -> tuple[Vaka, dict[str, BelgeCiktis
     for i, b in enumerate(man.belgeler):
         if ilerleme:
             ilerleme(i, len(man.belgeler), b.ad)
-        c = belge_cikar(klasor / b.dosya, b.tur, man.kalem, man.birim)
+        c = _kaynak_adlandir(belge_cikar(klasor / b.dosya, b.tur, man.kalem, man.birim), b)
         ciktilar[b.dosya] = c
         vaka.fiyat_kurallari += c.fiyat_kurallari
         vaka.sla_kurallari += c.sla_kurallari

@@ -1,0 +1,6 @@
+{
+  "etiket": "cikar:vaka1_atlas_netorbit/ek_protokol_2.pdf:0",
+  "model": "anthropic/claude-sonnet-4.6",
+  "icerik": "```json\n{\n  \"fiyat_kurallari\": [],\n  \"sla_kurallari\": [],\n  \"sure_alanlari\": [\n    {\n      \"alan\": \"fesih_ihbar_gun\",\n      \"deger\": 60,\n      \"degistirdigi_madde\": \"Ana sözleşme, Madde 9\",\n      \"kaynak\": \"ek_protokol_2.pdf, Madde 1\",\n      \"guven\": 0.95\n    }\n  ],\n  \"yukumlulukler\": [],\n  \"fatura_satirlari\": [],\n  \"kabul_kayitlari\": [],\n  \"destek_talepleri\": []\n}\n```",
+  "arac_cagrilari": []
+}

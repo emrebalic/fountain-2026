@@ -1,0 +1,6 @@
+{
+  "etiket": "cikar:vaka2_yildiz_parlak/saha_fisi.png:0",
+  "model": "anthropic/claude-sonnet-4.6",
+  "icerik": "```json\n{\n  \"fiyat_kurallari\": [],\n  \"sla_kurallari\": [],\n  \"sure_alanlari\": [],\n  \"yukumlulukler\": [],\n  \"fatura_satirlari\": [],\n  \"kabul_kayitlari\": [\n    {\n      \"kalem\": \"Temizlik\",\n      \"miktar\": 64,\n      \"baslangic\": \"2026-11-16\",\n      \"bitis\": \"2026-11-30\",\n      \"onaylayan\": null,\n      \"durum\": \"belirsiz\",\n      \"kaynak\": \"Saha fişi SF-1126, basılı satır 1 (imza okunaksız, ad soyad belirsiz)\",\n      \"guven\": 0.6\n    },\n    {\n      \"kalem\": \"Temizlik\",\n      \"miktar\": 3,\n      \"baslangic\": \"2026-11-16\",\n      \"bitis\": \"2026-11-30\",\n      \"onaylayan\": null,\n      \"durum\": \"belirsiz\",\n      \"kaynak\": \"Saha fişi SF-1126, el yazısı ek satır (Ek temizlik kat 2 tadilat, 22-27-29.11, imza okunaksız, ad soyad belirsiz)\",\n      \"guven\": 0.5\n    }\n  ],\n  \"destek_talepleri\": []\n}\n```",
+  "arac_cagrilari": []
+}
