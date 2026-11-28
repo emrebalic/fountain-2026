@@ -27,6 +27,8 @@ class AjanAdimi(BaseModel):
 class VakaDurumu(BaseModel):
     kod: str
     vaka: Vaka | None = None
+    is_sahibi: str = "İş sahibi"
+    bildirim_taslagi: str | None = None
     mesajlar: list[TakipMesaji] = []
     ajan_kaydi: list[AjanAdimi] = []
     muhasebe_onayi: Onay | None = None

@@ -28,6 +28,31 @@ def _cevapla(durum, mesaj_id, cevap, karar):
     m.cevap, m.acik_karar, m.cevaplayan, m.durum = cevap, karar, "İş sahibi", "cevaplandi"
 
 
+def test_vaka1_kanitsiz_saat_sorulur_ret_farki_kesinlestirir():
+    from mutabik.demo_data import vaka1
+
+    d = VakaDurumu(kod="vaka1_atlas_netorbit", vaka=vaka1(), is_sahibi="Can Ersoy")
+    mid = _sor_ve_gonder(d)
+    assert d.mesajlar[0].bulgu_id.startswith("miktar_farki:") and d.mesajlar[0].alici_rol == "Can Ersoy"
+    _cevapla(d, mid, "Hayır, 198 saat doğru.", "ret")
+    tools.kabul_kaydini_guncelle(d, mid, "reddet")
+    assert vaka_hesapla(d.vaka, config.demo_today()).fark_net == Decimal("22425")
+    assert "kesinleşti" in d.mesajlar[0].sonuc
+
+
+def test_vaka1_kanitsiz_saat_onaylanirsa_kabule_eklenir():
+    from mutabik.demo_data import vaka1
+
+    d = VakaDurumu(kod="vaka1_atlas_netorbit", vaka=vaka1(), is_sahibi="Can Ersoy")
+    mid = _sor_ve_gonder(d)
+    _cevapla(d, mid, "Evet, onay verdim.", "onay")
+    tools.kabul_kaydini_guncelle(d, mid, "onayla")
+    s = vaka_hesapla(d.vaka, config.demo_today())
+    assert s.miktar_farki == 0
+    # 210 saat × 1.250 = 262.500; SLA indirimi %3 → 254.625; fark yalnızca SLA (7.875)
+    assert s.sla_indirimi == Decimal("7875.00") and s.fark_net == Decimal("7875.00")
+
+
 def test_insan_onayi_olmadan_gonderilmez(durum):
     runner._sablon_taslaklar(durum)
     with pytest.raises(tools.AracHatasi):

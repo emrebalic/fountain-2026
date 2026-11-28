@@ -1,0 +1,12 @@
+{
+  "etiket": "ajan:vaka1_atlas_netorbit:0",
+  "model": "anthropic/claude-haiku-4.5",
+  "icerik": "Bulguları getireyim.",
+  "arac_cagrilari": [
+    {
+      "id": "toolu_01ET3zpEohwsbzJBkgGkx9nk",
+      "ad": "bulgulari_getir",
+      "argumanlar": {}
+    }
+  ]
+}

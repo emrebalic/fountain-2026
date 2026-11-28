@@ -1,0 +1,6 @@
+{
+  "etiket": "aciklama:miktar_farki:temizlik",
+  "model": "anthropic/claude-haiku-4.5",
+  "icerik": "Kasım 2026 faturasında 127 vardiya faturalı olmasına karşın, hizmet kabul kaydında 124 vardiya onaylanmıştır; bu 3 vardiya farkı birim fiyat 920 TL ile çarpıldığında 2.760 TL tutarında bir farklılık oluşmaktadır. Muhasebe ve Satın Alma ekibi, faturanın onaylı miktar olan 124 vardiyaya göre düzeltilmesi veya fazla faturalanan 3 vardiyaya ilişkin ek belge sunulması için satıcıya başvurmalıdır.",
+  "arac_cagrilari": []
+}

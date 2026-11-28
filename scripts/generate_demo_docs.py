@@ -174,7 +174,7 @@ def vaka1_belgeleri() -> None:
             ["BT destek hizmeti", "01–30.11.2026", "198 saat", "Onaylandı"],
         ], [4.5, 3.5, 4.0, 3.5]),
         Spacer(1, 12),
-        Paragraph("Onaylayan: Murat Kaya, BT Operasyon Müdürü · Onay tarihi: 30.11.2026", S_METIN),
+        Paragraph("Onaylayan: Can Ersoy, BT Operasyon Müdürü · Onay tarihi: 30.11.2026", S_METIN),
         Paragraph("Not: 12 saatlik bölüm için tedarikçi tarafından iş kaydı sunulmamıştır.", S_KUCUK),
     ])
 
@@ -201,9 +201,9 @@ def vaka2_belgeleri() -> None:
         Paragraph("Sözleşme No: YA-PT-2025-031 · İmza tarihi: 25.08.2025", S_ALT),
         *maddeler([
             ("Madde 1 — Taraflar",
-             "Yıldız AVM İşletmeciliği A.Ş. (“Müşteri”) ile Parlak Tesis Hizmetleri A.Ş. (“Tedarikçi”)."),
+             "Atlas Lojistik A.Ş. (“Müşteri”) ile Parlak Tesis Hizmetleri A.Ş. (“Tedarikçi”)."),
             ("Madde 2 — Konu",
-             "Tedarikçi, Yıldız AVM ortak alanlarında vardiya esaslı genel temizlik hizmeti verir. "
+             "Tedarikçi, Müşteri'nin Gebze Depo tesisinin ortak alanlarında vardiya esaslı genel temizlik hizmeti verir. "
              "Bir vardiya 8 saatlik tek personel çalışmasıdır."),
             ("Madde 5 — Ücret",
              "5.1. Temizlik hizmetinin birim fiyatı <b>850 TL/vardiya</b>'dır (KDV hariç).<br/>"
@@ -213,7 +213,7 @@ def vaka2_belgeleri() -> None:
              "<b>60 gün</b> önce yazılı bildirim yapılmazsa <b>12 ay</b> uzar."),
         ]),
         Spacer(1, 20),
-        imza("Yıldız AVM İşletmeciliği A.Ş.", "Parlak Tesis Hizmetleri A.Ş."),
+        imza("Atlas Lojistik A.Ş.", "Parlak Tesis Hizmetleri A.Ş."),
     ])
 
     pdf_yaz(d / "ek_protokol_1.pdf", [
@@ -226,13 +226,13 @@ def vaka2_belgeleri() -> None:
             ("Madde 2", "Ana sözleşmenin diğer hükümleri aynen geçerlidir."),
         ]),
         Spacer(1, 20),
-        imza("Yıldız AVM İşletmeciliği A.Ş.", "Parlak Tesis Hizmetleri A.Ş."),
+        imza("Atlas Lojistik A.Ş.", "Parlak Tesis Hizmetleri A.Ş."),
     ])
 
     net = Decimal(127) * Decimal(920)
     pdf_yaz(d / "fatura_2026_11.pdf", [
         Paragraph("Parlak Tesis Hizmetleri A.Ş.", S_BASLIK),
-        Paragraph("FATURA · No: PT-2026-0458 · Tarih: 30.11.2026 · Alıcı: Yıldız AVM İşletmeciliği A.Ş.", S_ALT),
+        Paragraph("FATURA · No: PT-2026-0458 · Tarih: 30.11.2026 · Alıcı: Atlas Lojistik A.Ş. (Gebze Depo)", S_ALT),
         Spacer(1, 10),
         tablo([
             ["#", "Açıklama", "Dönem", "Miktar", "Birim fiyat (TL)", "Tutar (TL)"],
@@ -248,7 +248,7 @@ def vaka2_belgeleri() -> None:
 
     pdf_yaz(d / "hizmet_kabul_2026_11.pdf", [
         Paragraph("HİZMET KABUL KAYDI", S_BASLIK),
-        Paragraph("Yıldız AVM · Tedarikçi: Parlak Tesis Hizmetleri · Dönem: Kasım 2026", S_ALT),
+        Paragraph("Atlas Lojistik · Gebze Depo · Tedarikçi: Parlak Tesis Hizmetleri · Dönem: Kasım 2026", S_ALT),
         Spacer(1, 10),
         tablo([
             ["#", "Hizmet", "Tarih aralığı", "Vardiya", "Durum"],
@@ -256,7 +256,7 @@ def vaka2_belgeleri() -> None:
             ["2", "Genel temizlik", "16–30.11.2026", "64", "Onaylandı"],
         ], [0.8, 4.0, 3.6, 2.4, 3.2]),
         Spacer(1, 12),
-        Paragraph("Onaylayan: Elif Demir, Tesis Müdürü · Onay tarihi: 30.11.2026", S_METIN),
+        Paragraph("Onaylayan: Zeynep Arslan, Gebze Depo Tesis Sorumlusu · Onay tarihi: 30.11.2026", S_METIN),
     ])
 
     saha_fisi(d / "saha_fisi.png")
@@ -275,7 +275,7 @@ def saha_fisi(yol: Path) -> None:
     el_k = ImageFont.truetype(str(font_bul("Inkfree.ttf", "segoesc.ttf", "DejaVuSans-Oblique.ttf")), 40)
 
     dr.text((80, 70), "PARLAK TESİS HİZMETLERİ", font=basili_k, fill=(30, 30, 30))
-    dr.text((80, 130), "SAHA FİŞİ — Yıldız AVM", font=basili, fill=(30, 30, 30))
+    dr.text((80, 130), "SAHA FİŞİ — Atlas Lojistik Gebze Depo", font=basili, fill=(30, 30, 30))
     dr.text((80, 180), "Dönem: 16–30 Kasım 2026        Fiş No: SF-1126", font=basili, fill=(30, 30, 30))
     dr.line((80, 240, W - 80, 240), fill=(60, 60, 60), width=3)
 

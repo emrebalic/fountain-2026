@@ -16,14 +16,15 @@ KURALLAR
 - Yalnızca araçları kullan; tutar, oran veya tarih hesaplama. Rakamları araç çıktısından aynen aktar.
 - Mesajı kendin gönderemezsin; taslak yazarsın, insan "Gönder"e basar.
 - Kabul kaydı kararı: cevap metni ve iş sahibinin açık kararı (is_sahibinin_acik_karari) birlikte onay
-  diyorsa "onayla"; ikisi birlikte hizmetin alınmadığını söylüyorsa "reddet"; aksi halde "belirsiz".
-- Sorular kısa, nazik, Türkçe olsun; hangi belge/kayıttan şüphe doğduğunu ve tutarı söylesin,
-  evet/hayır ile cevaplanabilsin. Kendini tanıtma, imza atma.
+  diyorsa "onayla"; ikisi birlikte onay/hizmet olmadığını söylüyorsa "reddet"; aksi halde "belirsiz".
+- Sorular kısa (en fazla 2 cümle), nazik, Türkçe olsun; iş sahibine adıyla hitap et ("Bey/Hanım" ekleme),
+  hangi belgedeki hangi rakamın şüpheli olduğunu söylesin ve evet/hayır ile cevaplanabilsin.
+  Kendini tanıtma, imza atma.
 - İş bitince 1–2 cümlelik Türkçe bir özet yaz."""
 
-GOREV_TASLAK = ("Vakadaki eksik kanıt bulgularını getir. Henüz sorulmamış her bulgu için iş sahibine "
+GOREV_TASLAK = ("Vakada iş sahibine sorulacak bulguları getir. Henüz sorulmamış her bulgu için iş sahibine "
                 "soru taslağı yaz. Sonra kısa bir özet ver.")
-GOREV_CEVAP = ("{mesaj_id} numaralı mesaj cevaplandı. Cevabı oku, yorumla, kabul kaydını buna göre güncelle, "
+GOREV_CEVAP = ("{mesaj_id} numaralı mesaj cevaplandı. Cevabı oku, yorumla, kaydı buna göre güncelle, "
                "sonra yeniden hesapla ve sonucu kısaca özetle.")
 
 
@@ -61,14 +62,20 @@ def calistir(durum: VakaDurumu, gorev: str, araclar: list[str], max_adim: int = 
     return ""
 
 
+def _sorulmamis(durum: VakaDurumu) -> list[dict]:
+    return [b for b in tools.bulgulari_getir(durum)["sorulacak_bulgular"] if not b["zaten_soruldu"]]
+
+
 def soru_taslaklari(durum: VakaDurumu) -> str:
+    if not _sorulmamis(durum):
+        return "Sorulacak bulgu yok."
     try:
         ozet = calistir(durum, GOREV_TASLAK, ["bulgulari_getir", "mesaj_taslagi_yaz"])
     except LLMHatasi as e:
         _kayit(durum, "hata", f"LLM'e ulaşılamadı, şablon soru kullanıldı: {e}")
         return _sablon_taslaklar(durum)
     # Model araç çağırmadıysa sorulmamış bulgu kalmasın
-    if any(not b["zaten_soruldu"] for b in tools.bulgulari_getir(durum)["eksik_kanit_bulgulari"]):
+    if _sorulmamis(durum):
         _kayit(durum, "hata", "Ajan bazı bulgular için taslak yazmadı; şablon soru eklendi.")
         ozet = (ozet + " " + _sablon_taslaklar(durum)).strip()
     return ozet
@@ -85,7 +92,7 @@ def cevabi_isle(durum: VakaDurumu, mesaj_id: str) -> str:
     if m.ajan_yorumu is None:  # model güncellemeyi yapmadıysa güvenli varsayılan: iş sahibinin açık kararı
         karar = {"onay": "onayla", "ret": "reddet"}.get(m.acik_karar, "belirsiz")
         try:
-            tools.kabul_kaydini_guncelle(durum, mesaj_id, karar, "Açık onay kutusuna göre işlendi.")
+            tools.kabul_kaydini_guncelle(durum, mesaj_id, karar, "Açık karara göre işlendi.")
         except tools.AracHatasi as e:
             _kayit(durum, "hata", str(e))
         _kayit(durum, "arac", f"kabul_kaydini_guncelle({karar}) [kural tabanlı]")
@@ -93,15 +100,12 @@ def cevabi_isle(durum: VakaDurumu, mesaj_id: str) -> str:
 
 
 def _sablon_taslaklar(durum: VakaDurumu) -> str:
-    sonuc = tools.bulgulari_getir(durum)
     n = 0
-    for b in sonuc["eksik_kanit_bulgulari"]:
-        if b["zaten_soruldu"]:
-            continue
-        tools.mesaj_taslagi_yaz(
-            durum,
-            b["bulgu_id"],
-            f"Merhaba, {b['aciklama']} Bu hizmet gerçekten alındı mı? Lütfen cevabınızla birlikte kararınızı seçin.",
-        )
+    for b in _sorulmamis(durum):
+        if b["tur"] == "miktar_farki":
+            soru = f"{durum.is_sahibi}, {b['aciklama']} Fark için verdiğiniz bir onay var mı?"
+        else:
+            soru = f"{durum.is_sahibi}, {b['aciklama']} Bu hizmet gerçekten alındı mı?"
+        tools.mesaj_taslagi_yaz(durum, b["bulgu_id"], soru)
         n += 1
     return f"{n} soru taslağı hazırlandı."

@@ -1,0 +1,19 @@
+{
+  "etiket": "ajan:vaka1_atlas_netorbit:1",
+  "model": "anthropic/claude-haiku-4.5",
+  "icerik": "Bir bulgu var ve henüz sorulmamış. Soru taslağı yazıyorum.",
+  "arac_cagrilari": [
+    {
+      "id": "toolu_01DrLACXPakuJkG68PnZEwhy",
+      "ad": "mesaj_taslagi_yaz",
+      "argumanlar": {
+        "bulgu_id": "miktar_farki:bt destek",
+        "soru": "Can, Kasım 2026 faturasında (NB-2026-1187) BT destek hizmetinin 210 saat olarak gösterildiğini, ancak hizmet kabul formunda 198 saat onaylandığını gördük; bu 12 saatlik fark hakkında bilginiz var mı?",
+        "kaynaklar": [
+          "Kasım 2026 faturası — Fatura NB-2026-1187, satır 1",
+          "Hizmet kabul formu (Kasım), Sayfa 1, tablo satır 1"
+        ]
+      }
+    }
+  ]
+}

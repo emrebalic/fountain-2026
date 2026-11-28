@@ -1,0 +1,14 @@
+{
+  "etiket": "ajan:vaka1_atlas_netorbit:0",
+  "model": "anthropic/claude-haiku-4.5",
+  "icerik": "M1 numaralı mesajın cevabını okuyorum.",
+  "arac_cagrilari": [
+    {
+      "id": "toolu_015X8YEEwL4nBeP9vreHjPZ2",
+      "ad": "cevabi_oku",
+      "argumanlar": {
+        "mesaj_id": "M1"
+      }
+    }
+  ]
+}

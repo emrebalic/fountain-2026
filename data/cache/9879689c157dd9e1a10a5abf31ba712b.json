@@ -1,0 +1,6 @@
+{
+  "etiket": "cikar:vaka2_yildiz_parlak/hizmet_kabul_2026_11.pdf:0",
+  "model": "anthropic/claude-sonnet-4.6",
+  "icerik": "```json\n{\n  \"fiyat_kurallari\": [],\n  \"sla_kurallari\": [],\n  \"sure_alanlari\": [],\n  \"yukumlulukler\": [],\n  \"fatura_satirlari\": [],\n  \"kabul_kayitlari\": [\n    {\n      \"kalem\": \"Temizlik\",\n      \"miktar\": 60,\n      \"birim\": \"vardiya\",\n      \"baslangic\": \"2026-11-01\",\n      \"bitis\": \"2026-11-15\",\n      \"onaylayan\": \"Zeynep Arslan\",\n      \"durum\": \"onayli\",\n      \"kaynak\": \"hizmet_kabul_2026_11.pdf, satır 1\",\n      \"guven\": 0.95\n    },\n    {\n      \"kalem\": \"Temizlik\",\n      \"miktar\": 64,\n      \"birim\": \"vardiya\",\n      \"baslangic\": \"2026-11-16\",\n      \"bitis\": \"2026-11-30\",\n      \"onaylayan\": \"Zeynep Arslan\",\n      \"durum\": \"onayli\",\n      \"kaynak\": \"hizmet_kabul_2026_11.pdf, satır 2\",\n      \"guven\": 0.95\n    }\n  ],\n  \"destek_talepleri\": []\n}\n```",
+  "arac_cagrilari": []
+}

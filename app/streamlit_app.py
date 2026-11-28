@@ -1,54 +1,102 @@
-"""Mutabık — Streamlit arayüzü."""
+"""Mutabık — Streamlit arayüzü (tasarım: sol menü, üst çubuk, kart tabanlı sayfalar).
+
+Sayfa, fatura ve kişi adres çubuğunda tutulur: ?s=fatura&f=vaka1_atlas_netorbit&k=AA
+"""
 
 from __future__ import annotations
 
 import streamlit as st
 
-from mutabik import config, store
-from ui import belgeler, bulgular, muhasebe, takip, tarihler, yenileme
-from ui.ortak import Baglam
+from mutabik import config, portfolio
+from mutabik.portfolio import KISILER, ORGANIZASYON, PERSONALAR, PROJELER
+from ui import fatura, h, harita, kritik, onaylarim, pano, sozlesmeler, takvim, tedarikciler, yeni_kontrol, yenileme
 
-VAKALAR = {
-    "vaka1_atlas_netorbit": "Vaka 1 — Atlas Lojistik / NetOrbit Bilişim",
-    "vaka2_yildiz_parlak": "Vaka 2 — Yıldız AVM / Parlak Tesis Hizmetleri",
-}
-ROLLER = ["İş sahibi", "Satın Alma", "Muhasebe"]
+st.set_page_config(page_title="Mutabık", page_icon="✅", layout="wide", initial_sidebar_state="expanded")
+h.css()
 
-st.set_page_config(page_title="Mutabık", page_icon="🧾", layout="wide")
+qp = st.query_params
+kisi = qp.get("k") if qp.get("k") in PERSONALAR else "AA"
+is_sahibi_mi = KISILER[kisi].rol == "İş sahibi"
+sayfa = qp.get("s") or ("onaylarim" if is_sahibi_mi else "pano")
+
+with st.spinner("Faturalar ve belgeler hazırlanıyor…"):
+    durumlar = portfolio.hepsini_hazirla()
+sonuclar = {kod: portfolio.sonuc(d) for kod, d in durumlar.items()}
+
+# ---------------- Sol menü ----------------
+inceleme = sum(1 for kod, d in durumlar.items()
+               if portfolio.kolon(d, sonuclar[kod]) in ("İnceleme gerekli", "İş sahibine soruldu"))
+kritik_say = sum(1 for s in sonuclar.values() if s.kritik and s.kritik.bulgu and s.kritik.kalan_gun >= 0)
+bekleyen_onay = sum(1 for d in durumlar.values() for m in d.mesajlar
+                    if m.durum == "gonderildi" and m.alici_rol == KISILER[kisi].ad)
+
+NAV = [
+    ("pano", "📥", "Faturalar", inceleme, "kirmizi"),
+    ("sozlesmeler", "📄", "Sözleşmeler", 0, None),
+    ("takvim", "📅", "Takvim", 0, None),
+    ("kritik", "🔔", "Kritik tarihler", kritik_say, "amber"),
+    ("tedarikciler", "👥", "Tedarikçiler", 0, None),
+    ("harita", "🔗", "İlişki haritası", 0, None),
+]
+if is_sahibi_mi:
+    NAV.insert(0, ("onaylarim", "✋", "Onayınız gerekenler", bekleyen_onay, "mor"))
+
+aktif_nav = {"fatura": "pano", "yeni": "pano", "yenileme": "kritik"}.get(sayfa, sayfa)
 
 with st.sidebar:
-    st.title("Mutabık")
-    st.caption("Yapay zekâ okur ve yorumlar, kod hesaplar, insan onaylar.")
-    # Adres çubuğundan seçilebilir: ?vaka=vaka2_yildiz_parlak&rol=Muhasebe
-    qp = st.query_params
-    vaka_idx = list(VAKALAR).index(qp["vaka"]) if qp.get("vaka") in VAKALAR else 0
-    rol_idx = ROLLER.index(qp["rol"]) if qp.get("rol") in ROLLER else 0
-    kod = st.selectbox("Vaka", list(VAKALAR), index=vaka_idx, format_func=VAKALAR.get)
-    rol = st.radio("Rol", ROLLER, index=rol_idx)
-    st.query_params.update({"vaka": kod, "rol": rol})
-    st.divider()
-    st.caption(f"Demo tarihi: {config.demo_today():%d.%m.%Y}")
-    st.caption("Önbellekten çalışıyor" if config.use_cache() else "Canlı LLM (önbellek varsa kullanılır)")
-    if st.button("Bu vakayı sıfırla"):
-        store.sifirla(kod)
-        st.session_state.pop(f"durum_{kod}", None)
+    ad, alt, kisa = ORGANIZASYON
+    parcalar = [
+        '<div class="m-logo"><span class="kutu">✓</span>Mutabık</div>',
+        f'<div class="m-org">{h.logo_kutu(kisa, "#E8590C", 40)}<div><div class="ad">{ad}</div><div class="alt">{alt}</div></div></div>',
+    ]
+    for kod, ikon, etiket, rozet, ton in NAV:
+        rozet_html = ""
+        if rozet:
+            fg, bg = h.TONLAR[ton]
+            rozet_html = f'<span class="rozet" style="color:{fg};background:{bg}">{rozet}</span>'
+        parcalar.append(f'<a class="m-link" href="{h.link(s=kod)}" target="_self"><div class="m-nav {"aktif" if kod == aktif_nav else ""}">'
+                        f'<span class="ikon">{ikon}</span>{etiket}{rozet_html}</div></a>')
+    parcalar.append('<div class="m-baslik-kucuk">PROJELER</div>')
+    for p in PROJELER.values():
+        parcalar.append(f'<div class="m-proje"><span class="nokta" style="background:{p.renk}"></span>{h.e(p.ad)}'
+                        f'<span class="ekip">{h.ekip(p.ekip, 24)}</span></div>')
+    h.yaz("".join(parcalar))
+    st.write("")
+    st.caption(f"Demo tarihi: {config.demo_today():%d.%m.%Y} · "
+               + ("önbellekten (internetsiz)" if config.use_cache() else "canlı LLM, önbellek açık"))
+    if st.button("Demoyu baştan başlat", key="sifirla", width="stretch"):
+        portfolio.sifirla_hepsi()
         st.rerun()
 
-durum = store.yukle(kod)
-baglam = Baglam(kod=kod, rol=rol, durum=durum)
+# ---------------- Üst çubuk ----------------
+c_ara, c_bos, c_yeni, c_kisi = st.columns([5, 2.3, 1.9, 0.8], vertical_alignment="center")
+with c_ara:
+    arama = st.text_input("Ara", placeholder="🔍  Fatura, tedarikçi veya madde ara", label_visibility="collapsed", key="arama")
+with c_yeni:
+    if not is_sahibi_mi:
+        h.yaz(f'<a class="m-link" href="{h.link(s="yeni")}" target="_self"><div style="background:#2F6FED;color:#fff;'
+              f'border-radius:22px;padding:10px 18px;font-weight:700;text-align:center;white-space:nowrap">＋ Yeni kontrol</div></a>')
+with c_kisi:
+    with st.popover(kisi, help=f"{KISILER[kisi].ad} · {KISILER[kisi].unvan}"):
+        st.markdown("**Kullanıcı değiştir**")
+        secim = st.radio("Kullanıcı", PERSONALAR, index=PERSONALAR.index(kisi), label_visibility="collapsed",
+                         format_func=lambda k: f"{KISILER[k].ad} · {KISILER[k].unvan}")
+        if secim != kisi:
+            st.query_params.clear()
+            st.query_params["k"] = secim
+            st.rerun()
 
-st.header(VAKALAR[kod])
-
-sekmeler = st.tabs(["Belgeler", "Bulgular", "Takip", "Muhasebe onayı", "Tarihler ve çakışmalar", "Yenileme"])
-with sekmeler[0]:
-    belgeler.goster(baglam)
-with sekmeler[1]:
-    bulgular.goster(baglam)
-with sekmeler[2]:
-    takip.goster(baglam)
-with sekmeler[3]:
-    muhasebe.goster(baglam)
-with sekmeler[4]:
-    tarihler.goster(baglam)
-with sekmeler[5]:
-    yenileme.goster(baglam)
+# ---------------- Sayfalar ----------------
+SAYFALAR = {
+    "pano": lambda: pano.goster(durumlar, sonuclar, kisi, arama),
+    "yeni": lambda: yeni_kontrol.goster(durumlar, kisi),
+    "fatura": lambda: fatura.goster(qp.get("f"), durumlar, sonuclar, kisi),
+    "sozlesmeler": lambda: sozlesmeler.goster(qp.get("f"), durumlar, sonuclar),
+    "kritik": lambda: kritik.goster(durumlar, sonuclar, kisi),
+    "yenileme": lambda: yenileme.goster(qp.get("f") or "vaka1_atlas_netorbit", durumlar, sonuclar, kisi),
+    "tedarikciler": lambda: tedarikciler.goster(durumlar, sonuclar),
+    "takvim": lambda: takvim.goster(durumlar, sonuclar, qp.get("ay")),
+    "harita": lambda: harita.goster(durumlar, sonuclar),
+    "onaylarim": lambda: onaylarim.goster(durumlar, sonuclar, kisi),
+}
+SAYFALAR.get(sayfa, SAYFALAR["pano"])()

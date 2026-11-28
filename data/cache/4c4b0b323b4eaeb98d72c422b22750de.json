@@ -1,0 +1,6 @@
+{
+  "etiket": "cikar:vaka2_yildiz_parlak/ek_protokol_1.pdf:0",
+  "model": "anthropic/claude-sonnet-4.6",
+  "icerik": "```json\n{\n  \"fiyat_kurallari\": [\n    {\n      \"kalem\": \"Temizlik\",\n      \"birim\": \"vardiya\",\n      \"birim_fiyat\": 920,\n      \"gecerlilik_baslangic\": \"2026-11-16\",\n      \"gecerlilik_bitis\": null,\n      \"degistirdigi_madde\": \"Ana sözleşme, Madde 5.1\",\n      \"kaynak\": \"ek_protokol_1.pdf, Madde 1\",\n      \"guven\": 0.95\n    }\n  ],\n  \"sla_kurallari\": [],\n  \"sure_alanlari\": [],\n  \"yukumlulukler\": [\n    {\n      \"kim\": \"Taraflar\",\n      \"ne\": \"16.11.2026 tarihinden önce verilen hizmetler eski fiyattan faturalanır.\",\n      \"son_tarih\": \"2026-11-15\",\n      \"kaynak\": \"ek_protokol_1.pdf, Madde 1\",\n      \"guven\": 0.93\n    }\n  ],\n  \"fatura_satirlari\": [],\n  \"kabul_kayitlari\": [],\n  \"destek_talepleri\": []\n}\n```",
+  "arac_cagrilari": []
+}

@@ -1,0 +1,18 @@
+{
+  "etiket": "ajan:vaka2_yildiz_parlak:1",
+  "model": "anthropic/claude-haiku-4.5",
+  "icerik": "Sorulmamış bulgu var. Soru taslağı yazıyorum.",
+  "arac_cagrilari": [
+    {
+      "id": "toolu_01DNRLQX7JdHXe2kVFzB6RNH",
+      "ad": "mesaj_taslagi_yaz",
+      "argumanlar": {
+        "bulgu_id": "eksik_kanit:temizlik:Saha fişi SF-1126, el yazısı ek satır (Ek temizlik kat 2 tadilat, 22-27-29.11)",
+        "soru": "Zeynep, Saha fişi SF-1126'daki el yazısı ek satırda (Ek temizlik kat 2 tadilat, 22-27-29.11) kaydedilen 3 vardiya (22, 27 ve 29 Kasım) için 2.760 TL tutarındaki hizmetleri onaylıyor musunuz?",
+        "kaynaklar": [
+          "Saha fişi SF-1126, el yazısı ek satır (Ek temizlik kat 2 tadilat, 22-27-29.11)"
+        ]
+      }
+    }
+  ]
+}

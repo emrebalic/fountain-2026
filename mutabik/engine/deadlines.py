@@ -33,6 +33,13 @@ def _ay_ekle(t: date, ay: int) -> date:
     raise ValueError("Geçersiz tarih")
 
 
+def yenileme_tutari(aylik_net, ay: int | None):
+    """Otomatik yenilemede taahhüt edilecek yaklaşık net tutar = aylık net × yenileme ayı."""
+    from mutabik.engine.money import D, tl
+
+    return tl(D(aylik_net) * D(ay or 0))
+
+
 def kritik_tarihler(
     sure: SureKurali, bugun: date, tedarikci: str = "Tedarikçi", uyari_esigi: int = UYARI_ESIGI_GUN
 ) -> KritikTarih:

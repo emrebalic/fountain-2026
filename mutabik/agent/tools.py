@@ -10,7 +10,9 @@ from __future__ import annotations
 from mutabik import config
 from mutabik.engine.money import tl_yaz
 from mutabik.engine.summary import vaka_hesapla
-from mutabik.models import TakipMesaji
+from decimal import Decimal
+
+from mutabik.models import KabulKaydi, TakipMesaji
 from mutabik.store import VakaDurumu
 
 
@@ -25,13 +27,19 @@ def _mesaj(durum: VakaDurumu, mesaj_id: str) -> TakipMesaji:
     raise AracHatasi(f"{mesaj_id} numaralı mesaj yok.")
 
 
+def sorulacak_mi(b) -> bool:
+    """İş sahibine sorulabilecek bulgular: belirsiz kanıt ve kabulde karşılığı olmayan (kanıtsız) miktar."""
+    return (b.tur == "eksik_kanit" and b.durum == "beklemede") or b.tur == "miktar_farki"
+
+
 def bulgulari_getir(durum: VakaDurumu) -> dict:
     s = vaka_hesapla(durum.vaka, config.demo_today())
     sorulmus = {m.bulgu_id for m in durum.mesajlar}
     return {
-        "eksik_kanit_bulgulari": [
+        "sorulacak_bulgular": [
             {
                 "bulgu_id": b.id,
+                "tur": b.tur,
                 "baslik": b.baslik,
                 "aciklama": b.aciklama,
                 "tutar_net": tl_yaz(b.tutar_net) if b.tutar_net is not None else None,
@@ -40,15 +48,16 @@ def bulgulari_getir(durum: VakaDurumu) -> dict:
                 "zaten_soruldu": b.id in sorulmus,
             }
             for b in s.bulgular
-            if b.tur == "eksik_kanit" and b.durum == "beklemede"
+            if sorulacak_mi(b)
         ],
+        "is_sahibi": durum.is_sahibi,
         "tedarikci": durum.vaka.tedarikci,
         "musteri": durum.vaka.musteri,
     }
 
 
 def mesaj_taslagi_yaz(durum: VakaDurumu, bulgu_id: str, soru: str, kaynaklar: list[str] | None = None,
-                      alici_rol: str = "İş sahibi") -> dict:
+                      alici_rol: str | None = None) -> dict:
     s = vaka_hesapla(durum.vaka, config.demo_today())
     bulgu = next((b for b in s.bulgular if b.id == bulgu_id), None)
     if bulgu is None:
@@ -58,7 +67,7 @@ def mesaj_taslagi_yaz(durum: VakaDurumu, bulgu_id: str, soru: str, kaynaklar: li
     m = TakipMesaji(
         id=f"M{len(durum.mesajlar) + 1}",
         bulgu_id=bulgu_id,
-        alici_rol=alici_rol,
+        alici_rol=alici_rol or durum.is_sahibi,
         soru=soru.strip(),
         kaynaklar=kaynaklar or bulgu.kaynaklar,
         hedef_kayit=bulgu.detay.get("kayit_kaynak"),
@@ -100,6 +109,16 @@ def kabul_kaydini_guncelle(durum: VakaDurumu, mesaj_id: str, karar: str, gerekce
         raise AracHatasi("karar 'onayla', 'reddet' veya 'belirsiz' olmalı.")
     m.ajan_yorumu = {"onayla": "onay", "reddet": "ret", "belirsiz": "belirsiz"}[karar]
 
+    # Kayıt yalnızca iş sahibinin açık kararıyla değişir; ajanın yorumu bununla çelişirse dokunulmaz.
+    beklenen = {"onayla": "onay", "reddet": "ret"}.get(karar)
+    if beklenen and m.acik_karar != beklenen:
+        m.sonuc = (f"Ajan cevabı '{m.ajan_yorumu}' olarak yorumladı ama iş sahibinin açık kararı "
+                   f"'{m.acik_karar or 'seçilmedi'}'; kayıt değiştirilmedi.")
+        raise AracHatasi(m.sonuc)
+
+    if m.bulgu_id.startswith("miktar_farki:"):
+        return _miktar_farki_karari(durum, m, karar, gerekce)
+
     if not m.hedef_kayit:  # eski mesajlarda boş olabilir: bulgudan bul
         s = vaka_hesapla(durum.vaka, config.demo_today())
         bulgu = next((b for b in s.bulgular if b.id == m.bulgu_id), None)
@@ -108,13 +127,6 @@ def kabul_kaydini_guncelle(durum: VakaDurumu, mesaj_id: str, karar: str, gerekce
     idx = next((i for i, k in enumerate(kayitlar) if k.kaynak == m.hedef_kayit), None)
     if idx is None:
         m.sonuc = "Sorulan kabul kaydı vakada bulunamadı; kayıt değiştirilmedi."
-        raise AracHatasi(m.sonuc)
-
-    # Kayıt yalnızca iş sahibinin açık kararıyla değişir; ajanın yorumu bununla çelişirse dokunulmaz.
-    beklenen = {"onayla": "onay", "reddet": "ret"}.get(karar)
-    if beklenen and m.acik_karar != beklenen:
-        m.sonuc = (f"Ajan cevabı '{m.ajan_yorumu}' olarak yorumladı ama iş sahibinin açık kararı "
-                   f"'{m.acik_karar or 'seçilmedi'}'; kayıt değiştirilmedi.")
         raise AracHatasi(m.sonuc)
 
     if karar == "onayla":
@@ -126,6 +138,33 @@ def kabul_kaydini_guncelle(durum: VakaDurumu, mesaj_id: str, karar: str, gerekce
                    f"ve miktar farkına dönüştü. {gerekce}").strip()
     else:
         m.sonuc = f"Cevap net değil; kayıt belirsiz kaldı. {gerekce}".strip()
+    return {"mesaj_id": m.id, "karar": karar, "sonuc": m.sonuc}
+
+
+def _miktar_farki_karari(durum: VakaDurumu, m: TakipMesaji, karar: str, gerekce: str) -> dict:
+    """Faturalanıp kabulde karşılığı olmayan miktar: onay → kabule eklenir; ret → fark kesinleşir."""
+    s = vaka_hesapla(durum.vaka, config.demo_today())
+    bulgu = next((b for b in s.bulgular if b.id == m.bulgu_id), None)
+    if karar == "onayla":
+        if bulgu is None:
+            m.sonuc = "Miktar farkı artık yok; kayıt değiştirilmedi."
+            raise AracHatasi(m.sonuc)
+        anahtar = m.bulgu_id.split(":", 1)[1]
+        satir = next(f for f in durum.vaka.fatura_satirlari if " ".join(f.kalem.casefold().split()) == anahtar)
+        miktar = Decimal(bulgu.detay["fark_miktar"])
+        durum.vaka.kabul_kayitlari.append(
+            KabulKaydi(
+                kalem=satir.kalem, miktar=miktar, baslangic=satir.donem_baslangic, bitis=satir.donem_bitis,
+                onaylayan=m.cevaplayan or durum.is_sahibi, durum="onayli", insan_onayi=True,
+                kaynak=f"İş sahibi onayı ({m.id}, {m.cevaplayan or durum.is_sahibi})", guven=1.0,
+            )
+        )
+        m.sonuc = f"İş sahibi ek {miktar} {satir.birim} için onay verdiğini bildirdi; kabule eklendi. {gerekce}".strip()
+    elif karar == "reddet":
+        tutar = tl_yaz(bulgu.tutar_net) if bulgu else "—"
+        m.sonuc = f"İş sahibi ek çalışmaya onay vermediğini doğruladı; {tutar} miktar farkı kesinleşti. {gerekce}".strip()
+    else:
+        m.sonuc = f"Cevap net değil; miktar farkı açık kaldı. {gerekce}".strip()
     return {"mesaj_id": m.id, "karar": karar, "sonuc": m.sonuc}
 
 
@@ -166,7 +205,8 @@ def _fn(ad, aciklama, ozellikler=None, zorunlu=None):
 
 
 SEMALAR = {
-    "bulgulari_getir": _fn("bulgulari_getir", "Vakadaki, iş sahibinin onayını bekleyen eksik kanıt bulgularını getirir."),
+    "bulgulari_getir": _fn("bulgulari_getir", "Vakada iş sahibine sorulması gereken bulguları (belirsiz kanıt, "
+                                              "kabulde karşılığı olmayan faturalı miktar) ve iş sahibinin adını getirir."),
     "mesaj_taslagi_yaz": _fn(
         "mesaj_taslagi_yaz",
         "Bir eksik kanıt bulgusu için iş sahibine gidecek soru taslağı oluşturur. Taslak insan onayı olmadan gönderilmez.",
