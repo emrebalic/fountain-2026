@@ -108,8 +108,13 @@ div[class*="st-key-tsat_"] [data-testid="stMarkdownContainer"] p{margin:0;}
 .m-ikincil{display:block;font-size:12px;color:var(--soluk);font-weight:400;}
 .m-tek{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 div[class*="st-key-tsat_"] [data-testid="stPageLink"] a{padding:6px 0;min-height:0;background:none !important;}
-div[class*="st-key-tsat_"] [data-testid="stPageLink"] a span{font-size:13.5px;font-weight:600;color:var(--ana);white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;}
-div[class*="st-key-tsat_"] [data-testid="stPageLink"] a:hover span{text-decoration:underline;}
+/* Tablodaki bağlantılar: logo mavisi ve sağda '›' (tıklanabilir olduğu belli olsun); alt çizgi yok */
+div[class*="st-key-tsat_"] [data-testid="stPageLink"] a{gap:2px;}
+div[class*="st-key-tsat_"] [data-testid="stPageLink"] a span{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;}
+div[class*="st-key-tsat_"] [data-testid="stPageLink"] a p{font-size:13.5px;font-weight:600;color:#1E3F8A;text-decoration:none;}
+div[class*="st-key-tsat_"] [data-testid="stPageLink"] a:hover p{color:#142B63;}
+div[class*="st-key-tsat_"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"]{color:#1E3F8A;font-size:18px;opacity:.75;}
+div[class*="st-key-tsat_"] [data-testid="stPageLink"] a:hover [data-testid="stIconMaterial"]{opacity:1;}
 div[class*="st-key-tsat_"] .stButton>button{min-height:28px;padding:2px 10px;font-size:12.5px;}
 
 /* Etiketler */

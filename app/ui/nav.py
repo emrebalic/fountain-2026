@@ -43,13 +43,15 @@ def parametreler(**params) -> dict:
     return q
 
 
-def link(anahtar: str, etiket: str, *, help: str | None = None, icon: str | None = None, **params) -> None:
-    st.page_link(sayfa(_hedef(anahtar, params)), label=etiket, query_params=parametreler(**params), help=help, icon=icon)
+def link(anahtar: str, etiket: str, *, help: str | None = None, icon: str | None = None,
+         icon_position: str = "left", **params) -> None:
+    st.page_link(sayfa(_hedef(anahtar, params)), label=etiket, query_params=parametreler(**params), help=help, icon=icon,
+                 icon_position=icon_position)
 
 
 def linkci(anahtar: str, etiket: str, **params):
-    """Tablo hücresi olarak kullanılacak bağlantı fonksiyonu."""
-    return lambda: link(anahtar, etiket, **params)
+    """Tablo hücresi olarak kullanılacak bağlantı: mavi ve sağında '›' ile (tıklanabilir olduğu belli olsun)."""
+    return lambda: link(anahtar, etiket, icon=":material/chevron_right:", icon_position="right", **params)
 
 
 def git(anahtar: str, **params) -> None:
