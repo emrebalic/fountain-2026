@@ -9,12 +9,10 @@ from datetime import date, timedelta
 import streamlit as st
 
 from mutabik import config
-from mutabik.portfolio import FATURALAR, MUHASEBE, PROJELER
+from mutabik.portfolio import AYLAR, FATURALAR, MUHASEBE, PROJELER, SATINALMA
 
-from . import h
+from . import h, nav
 
-AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
-AY_KISA = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
 GUNLER = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
 
 
@@ -24,82 +22,74 @@ class Olay:
     baslik: str
     proje: str | None
     kisi: str
-    acil: bool = False
+    ton: str  # risk | yakin | ana | gri
 
 
 def olaylar(durumlar, sonuclar) -> list[Olay]:
+    bugun = config.demo_today()
     out = []
     for kod, f in FATURALAR.items():
         s, v = sonuclar[kod], durumlar[kod].vaka
         kisa = f.tedarikci.split()[0]
         if s.kritik:
-            out.append(Olay(s.kritik.son_bildirim, f"{kisa} · fesih bildirimi son gün", f.proje, "KY",
-                            acil=bool(s.kritik.bulgu and s.kritik.kalan_gun >= 0)))
-        out.append(Olay(v.donem_bitis + timedelta(days=f.vade_gun), f"{kisa} · ödeme vadesi", f.proje, MUHASEBE))
+            ton = h.kalan_gun_tonu((s.kritik.son_bildirim - bugun).days, bool(s.kritik.otomatik_yenileme_ay))
+            out.append(Olay(s.kritik.son_bildirim, f"{kisa} · fesih bildirimi son gün", f.proje, SATINALMA, ton))
+        out.append(Olay(v.donem_bitis + timedelta(days=f.vade_gun), f"{kisa} · ödeme vadesi", f.proje, MUHASEBE, "ana"))
         for y in v.yukumlulukler:
             if y.son_tarih:
-                out.append(Olay(y.son_tarih, f"{kisa} · {y.ne[:40]}", f.proje, f.sorumlu))
+                out.append(Olay(y.son_tarih, f"{kisa} · {y.ne[:40]}", f.proje, f.sorumlu, "gri"))
     ilk = next(iter(durumlar.values())).vaka.donem_bitis
-    sonraki_ay_sonu = date(ilk.year + (ilk.month // 12), ilk.month % 12 + 1, 1)
-    sonraki_ay_sonu = date(sonraki_ay_sonu.year, sonraki_ay_sonu.month, calendar.monthrange(sonraki_ay_sonu.year, sonraki_ay_sonu.month)[1])
-    out.append(Olay(sonraki_ay_sonu, f"{AYLAR[sonraki_ay_sonu.month - 1]} faturaları bekleniyor", None, MUHASEBE))
+    sonraki = date(ilk.year + ilk.month // 12, ilk.month % 12 + 1, 1)
+    sonraki = date(sonraki.year, sonraki.month, calendar.monthrange(sonraki.year, sonraki.month)[1])
+    out.append(Olay(sonraki, f"{AYLAR[sonraki.month - 1]} faturaları bekleniyor", None, MUHASEBE, "gri"))
     return sorted(out, key=lambda o: o.tarih)
 
 
-def renk(o: Olay) -> tuple[str, str]:
-    if o.acil:
-        return "#B35C00", "#FFF1DC"
-    if o.proje:
-        p = PROJELER[o.proje].renk
-        return p, p + "1A"
-    return "#4B5563", "#EEF0F4"
-
-
-def goster(durumlar, sonuclar, ay_param: str | None) -> None:
+def goster(durumlar, sonuclar) -> None:
     bugun = config.demo_today()
-    if ay_param:
-        yil, ay = map(int, ay_param.split("-"))
-    else:
+    if "takvim_ay" not in st.session_state:  # varsayılan: bir sonraki ay (fesih son günleri orada)
         sonraki = date(bugun.year + bugun.month // 12, bugun.month % 12 + 1, 1)
-        yil, ay = sonraki.year, sonraki.month
+        st.session_state["takvim_ay"] = (sonraki.year, sonraki.month)
+    yil, ay = st.session_state["takvim_ay"]
     olay_listesi = olaylar(durumlar, sonuclar)
     bu_ay = [o for o in olay_listesi if (o.tarih.year, o.tarih.month) == (yil, ay)]
-
-    h.yaz('<div class="m-kirinti">Tüm projelerin sözleşme, ödeme ve bildirim tarihleri</div><div class="m-h1">Takvim</div>')
-    h.yaz('<div style="display:flex;gap:8px;align-items:center;margin-bottom:14px"><span style="color:#6B7280">Projeler:</span>'
-          + "".join(f'<span class="m-pill" style="background:{p.renk}1A;color:{p.renk};font-size:14px;padding:6px 12px">'
-                    f'<span style="width:9px;height:9px;border-radius:3px;background:{p.renk}"></span>{h.e(p.ad)}</span>'
-                    for p in PROJELER.values()) + "</div>")
-
     onceki = date(yil, ay, 1) - timedelta(days=1)
     sonraki = date(yil, ay, 28) + timedelta(days=5)
-    sol, sag = st.columns([2.4, 1], gap="medium")
+
+    def sag():
+        c1, c2, c3 = st.columns([1, 1.4, 1], vertical_alignment="center")
+        if c1.button("Önceki", icon=":material/chevron_left:", key="takvim_onceki", width="stretch"):
+            st.session_state["takvim_ay"] = (onceki.year, onceki.month)
+            st.rerun()
+        c2.markdown(f'<div style="text-align:center;font-weight:600">{AYLAR[ay - 1]} {yil}</div>', unsafe_allow_html=True)
+        if c3.button("Sonraki", icon=":material/chevron_right:", key="takvim_sonraki", width="stretch"):
+            st.session_state["takvim_ay"] = (sonraki.year, sonraki.month)
+            st.rerun()
+
+    h.sayfa_basi("Tüm projelerin sözleşme, ödeme ve bildirim tarihleri", "Takvim",
+                 "Kırmızı: kaçarsa sözleşme uzar (30 gün içinde) · turuncu: 90 gün içinde · lacivert: ödeme vadesi",
+                 sag=sag, oran=(2.2, 1.3))
+
+    sol, sag_kol = st.columns([2.4, 1], gap="medium")
     with sol:
         hucreler = []
         for g in calendar.Calendar(firstweekday=0).itermonthdates(yil, ay):
-            olay_html = "".join(f'<div class="m-olay" style="color:{renk(o)[0]};background:{renk(o)[1]};'
-                                f'{"border:2px solid #F0A43A" if o.acil else ""}">{h.e(o.baslik)}</div>'
-                                for o in olay_listesi if o.tarih == g)
+            olay_html = "".join(
+                f'<div class="m-olay" style="color:{h.TONLAR[o.ton][0]};background:{h.TONLAR[o.ton][1]};'
+                f'border-color:{h.TONLAR[o.ton][2]}">{h.e(o.baslik)}</div>' for o in olay_listesi if o.tarih == g)
             sinif = "g" + (" disari" if g.month != ay else "") + (" bugun" if g == bugun else "")
-            hucreler.append(f'<div class="{sinif}">{g.day}{olay_html}</div>')
-        h.yaz(f"""<div class="m-kart">
-          <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
-          <a class="m-link" href="{h.link(s='takvim', ay=f'{onceki.year}-{onceki.month:02d}')}" target="_self"><span class="m-pill" style="background:#F1F3F7;font-size:16px">‹</span></a>
-          <span style="font-size:22px;font-weight:800">{AYLAR[ay - 1]} {yil}</span>
-          <a class="m-link" href="{h.link(s='takvim', ay=f'{sonraki.year}-{sonraki.month:02d}')}" target="_self"><span class="m-pill" style="background:#F1F3F7;font-size:16px">›</span></a>
-          <span style="margin-left:auto;color:#6B7280">{len(bu_ay)} etkinlik</span></div>
-          <div class="m-takvim">{''.join(f'<div class="gb">{g}</div>' for g in GUNLER)}{''.join(hucreler)}</div></div>""")
-    with sag:
-        satirlar = "".join(
-            f'<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">'
-            f'<div class="m-tarihkutu" style="background:{renk(o)[1]};color:{renk(o)[0]};min-width:48px;height:52px">'
-            f'<div class="g">{o.tarih.day}</div><div class="a">{AY_KISA[o.tarih.month - 1]}</div></div>'
-            f'<div style="flex:1"><div style="font-weight:700;font-size:14.5px">{h.e(o.baslik)}</div>'
-            f'<div style="color:#6B7280;font-size:13px">{h.e(PROJELER[o.proje].ad) if o.proje else "Tüm projeler"}</div></div>'
-            f'{h.avatar(o.kisi, 28)}</div>' for o in bu_ay) or '<div style="color:#6B7280">Bu ay etkinlik yok.</div>'
-        h.yaz(f'<div class="m-kart"><h3>{AYLAR[ay - 1]} ajandası</h3>{satirlar}</div>')
+            hucreler.append(f'<div class="{sinif}"><span class="gun">{g.day}</span>{olay_html}</div>')
+        h.yaz(f'<div class="m-takvim">{"".join(f"<div class=gb>{g}</div>" for g in GUNLER)}{"".join(hucreler)}</div>')
+    with sag_kol:
+        h.bolum(f"{AYLAR[ay - 1]} ajandası", f"{len(bu_ay)} etkinlik")
+        if bu_ay:
+            h.yaz(h.tablo([("Tarih", "sol"), ("Etkinlik", "sol")], [
+                [f'<b class="m-sayi" style="color:{h.TONLAR[o.ton][0]}">{o.tarih:%d.%m}</b>',
+                 h.ikili(h.e(o.baslik), h.e(PROJELER[o.proje].ad) if o.proje else "Tüm projeler")] for o in bu_ay]))
+        else:
+            st.caption("Bu ay etkinlik yok.")
         for o in bu_ay:
-            if o.acil:
-                h.yaz(f'<div class="m-uyari" style="display:block;color:#7A3E00"><b>{o.tarih.day} {AYLAR[o.tarih.month - 1]}</b> '
-                      f'{h.e(o.baslik.split(" · ")[0])} fesih bildirimi kaçarsa sözleşme otomatik uzar. '
-                      f'<a href="{h.link(s="kritik")}" target="_self">Ayrıntılar kritik tarihlerde.</a></div>')
+            if o.ton == "risk":
+                h.yaz(f'<div class="m-uyari risk" style="margin-top:12px"><b>{o.tarih.day} {AYLAR[o.tarih.month - 1]}</b> '
+                      f'{h.e(o.baslik.split(" · ")[0])} fesih bildirimi kaçarsa sözleşme kendiliğinden uzar.</div>')
+                nav.link("kritik", "Kritik tarihlerde aç", icon=":material/arrow_forward:")

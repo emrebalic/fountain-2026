@@ -1,10 +1,17 @@
 [theme]
 base = "light"
-primaryColor = "#2F6FED"
-backgroundColor = "#F5F6FA"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#1C2130"
-font = "sans serif"
+primaryColor = "#1E2A4F"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F7F8FA"
+textColor = "#111827"
+borderColor = "#E5E7EB"
+baseRadius = "6px"
+baseFontSize = 14
+# İnternet yoksa sistem fontuna düşer.
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, system-ui, sans-serif"
+
+[theme.sidebar]
+backgroundColor = "#F7F8FA"
 
 [client]
 toolbarMode = "minimal"

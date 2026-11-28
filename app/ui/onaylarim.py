@@ -41,28 +41,27 @@ def goster(durumlar, sonuclar, kisi) -> None:
     else:
         baslik = f"{len(faturalar)} faturada sizin onayınız gerekiyor"
 
-    _, orta, _ = st.columns([1, 1.25, 1])
+    _, orta, _ = st.columns([1, 1.3, 1])
     with orta:
-        h.yaz(f'<div style="display:flex;align-items:center;justify-content:space-between;margin:6px 2px 14px">'
-              f'<div class="m-marka">Mutabık</div>'
-              f'{h.avatar(kisi, 36)}</div>'
-              f'<div style="color:#6B7280">Merhaba {h.e(ben.ad)}</div>'
-              f'<div style="font-size:26px;font-weight:800;line-height:1.2;margin:4px 0 16px">'
-              f'{baslik}</div>')
+        h.yaz(f'<div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px">'
+              f'<div class="m-logo" style="margin:0">Mutabık</div>{h.avatar(kisi, 32)}</div>'
+              f'<div class="m-soluk">Merhaba {h.e(ben.ad)}</div>'
+              f'<div class="m-h1" style="margin:2px 0 14px">{baslik}</div>')
 
         for kod, d, m in bekleyen:
             f, s = FATURALAR[kod], sonuclar[kod]
             sol_et, sol_deg, sag_et, sag_deg = _karsilastirma(d, s, m)
-            with st.container(key=f"kart_onay_{kod}_{m.id}"):
-                h.yaz(f'<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">{h.logo_kutu(f.kisa, f.renk, 40)}'
-                      f'<div><div style="font-weight:700">{h.e(f.tedarikci)}</div><div style="color:#6B7280;font-size:13px">{h.e(f.hizmet)} · {h.e(donem_adi(d.vaka))}</div></div></div>'
-                      f'<div style="display:flex;gap:10px;margin-bottom:12px">'
-                      f'<div style="flex:1;background:#FDECEC;border-radius:12px;padding:10px 14px"><div style="color:#C92A2A;font-size:13px">{sol_et}</div>'
-                      f'<div style="color:#C92A2A;font-size:24px;font-weight:800">{h.e(sol_deg)}</div></div>'
-                      f'<div style="flex:1;background:#F3F5F9;border-radius:12px;padding:10px 14px"><div style="color:#6B7280;font-size:13px">{sag_et}</div>'
-                      f'<div style="font-size:24px;font-weight:800">{h.e(sag_deg)}</div></div></div>'
-                      f'<div style="background:#EFEDFD;border-radius:12px;padding:12px 14px;color:#2A2350">{h.e(m.soru)}</div>'
-                      f'<div style="color:#2457C5;font-size:13px;font-weight:600;margin-top:8px">Kaynak: '
+            with st.container(key=f"kutu_onay_{kod}_{m.id}"):
+                h.yaz(f'<div style="font-weight:600">{h.e(f.tedarikci)}</div>'
+                      f'<div class="m-soluk m-kucuk" style="margin-bottom:10px">{h.e(f.hizmet)} · {h.e(donem_adi(d.vaka))} · '
+                      f'{h.e(f.fatura_no)}</div>'
+                      f'<div style="display:grid;grid-template-columns:1fr 1fr;border:1px solid #E5E7EB;border-radius:6px;margin-bottom:10px">'
+                      f'<div style="padding:10px 12px"><div class="m-kucuk" style="color:#B42318">{sol_et}</div>'
+                      f'<div class="m-sayi" style="color:#B42318;font-size:20px;font-weight:600">{h.e(sol_deg)}</div></div>'
+                      f'<div style="padding:10px 12px;border-left:1px solid #E5E7EB"><div class="m-kucuk m-soluk">{sag_et}</div>'
+                      f'<div class="m-sayi" style="font-size:20px;font-weight:600">{h.e(sag_deg)}</div></div></div>'
+                      + h.yz_notu(m.soru, "Muhasebeden soru (yapay zekâ taslağı, insan gönderdi)")
+                      + f'<div class="m-soluk m-kucuk" style="margin:4px 0 8px">Kaynak: '
                       f'{" · ".join(h.e(h.madde_kisa(k)) for k in m.kaynaklar)}</div>')
                 not_ = st.text_input("Not (isteğe bağlı)", key=f"not_{kod}_{m.id}", placeholder="Örn. ek iş için e-posta onayı verdim")
                 for (etiket, karar), tip in zip(cevap_secenekleri(m, s), ("primary", "secondary")):
@@ -73,13 +72,14 @@ def goster(durumlar, sonuclar, kisi) -> None:
                         with st.spinner("Cevabınız işleniyor, hesap güncelleniyor…"):
                             runner.cevabi_isle(d, m.id)
                         store.kaydet(d)
-                        h.bildir("Cevabınız iletildi; hesap güncellendi. Teşekkürler!")
+                        h.bildir("Cevabınız iletildi; hesap güncellendi.")
                         st.rerun()
                 st.caption("Cevabınız muhasebeye iletilir, hesap kendiliğinden güncellenir.")
+            st.write("")
 
         for kod, d, m in cevaplanan:
             f, s = FATURALAR[kod], sonuclar[kod]
-            h.yaz(f'<div class="m-kart"><div style="font-weight:700">{h.e(f.tedarikci)} · cevaplandı</div>'
-                  f'<div style="color:#6B7280;font-size:14px;margin:4px 0">{h.e(m.cevap or "")}</div>'
-                  f'<div style="font-size:14px">{h.e(m.sonuc or "")}</div>'
-                  f'<div style="font-size:13px;color:#6B7280;margin-top:6px">Güncel fark: {tl_yaz(s.fark_net)} net</div></div>')
+            h.yaz(f'<div class="m-kutu"><div style="font-weight:600">{h.e(f.tedarikci)} · cevaplandı</div>'
+                  f'<div class="m-soluk" style="font-size:13.5px;margin:4px 0">{h.e(m.cevap or "")}</div>'
+                  f'<div style="font-size:13.5px">{h.e(m.sonuc or "")}</div>'
+                  f'<div class="m-soluk m-kucuk" style="margin-top:6px">Güncel fark: {tl_yaz(s.fark_net)} net</div></div>')

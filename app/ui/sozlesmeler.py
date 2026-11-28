@@ -1,116 +1,108 @@
-"""Sözleşmeler: liste ve detay (süre, yenileme, çakışma, kaynağa bağlı çıkarılan kurallar)."""
+"""Sözleşmeler: liste ve ayrıntı (süre, yenileme, çakışma, kaynağa bağlı kurallar tablosu, sözleşme belgeleri)."""
 
 from __future__ import annotations
 
 import streamlit as st
 
-from mutabik.engine.conflicts import ALAN_ADLARI, deger_yaz
-from mutabik.engine.money import tarih_yaz, tl_yaz, yuzde_yaz
-from mutabik.portfolio import FATURALAR, PROJELER
+from mutabik.engine.conflicts import ALAN_ADLARI
+from mutabik.engine.money import tarih_yaz
+from mutabik.portfolio import FATURALAR, KISILER, PROJELER, belgeler as belge_listesi
 
-from . import h
-
-
-def kurallar(v) -> list[tuple[str, str, str, object]]:
-    """(kaynak, ne, değer, kayıt) listesi."""
-    out = []
-    for k in v.fiyat_kurallari:
-        gec = f" · {tarih_yaz(k.gecerlilik_baslangic)}'dan itibaren" if k.gecerlilik_baslangic else ""
-        out.append((k.kaynak, f"Birim fiyat — {k.kalem.lower()}{gec}", f"{tl_yaz(k.birim_fiyat)}/{k.birim}", k))
-    for k in v.sla_kurallari:
-        yontem = {"birlesik": "birleşik", "hedef_bazli": "hedef bazlı", "belirsiz": "yöntem belirsiz"}[k.hesaplama_yontemi]
-        out.append((k.kaynak, "SLA hedefleri", f"İlk yanıt ≤ {k.ilk_yanit_dk} dk · çözüm ≤ {k.cozum_dk} dk", k))
-        out.append((k.kaynak, f"Hedef sürede tamamlanan talep ({yontem})", f"En az {yuzde_yaz(k.hedef_oran)}", k))
-        for c in k.ceza_kademeleri:
-            out.append((k.kaynak, f"Hedefin altındaki ay ({yuzde_yaz(c.esik_oran)} altı)", f"Aylık bedelden {yuzde_yaz(c.indirim_orani)} indirim", k))
-    for a in v.sure_alanlari:
-        out.append((a.kaynak, ALAN_ADLARI[a.alan], deger_yaz(a.alan, a.deger), a))
-    for y in v.yukumlulukler:
-        out.append((y.kaynak, f"Yükümlülük — {y.kim}", y.ne, y))
-    return out
-
-
-def kural_karti(kaynak, ne, deger, kayit, gecersiz: bool) -> str:
-    ep = "Ek Protokol" in kaynak
-    rozet = h.pill(h.madde_kisa(kaynak), "amber" if ep else "mavi")
-    sinif = "m-kural belirsiz" if getattr(kayit, "belirsiz", False) else "m-kural"
-    deger_html = f"<s style='color:#9AA1AE'>{h.e(deger)}</s>" if gecersiz else h.e(deger)
-    return (f'<div class="{sinif}">{rozet}<div class="ne">{h.e(ne)}</div><div class="deg">{deger_html}</div>'
-            f'<div class="guv">Kaynak: {h.e(kaynak)} · güven {kayit.guven:.2f}{" · geçersiz (ek protokolle değişti)" if gecersiz else ""}'
-            f'{" · BELİRSİZ — insan onayı bekliyor" if getattr(kayit, "belirsiz", False) else ""}</div></div>')
+from . import belgeler, h, kayitlar, nav, ortak
 
 
 def liste(durumlar, sonuclar) -> None:
-    h.yaz('<div class="m-kirinti">Hizmet sözleşmeleri</div><div class="m-h1">Sözleşmeler</div>')
-    cols = st.columns(3)
-    for i, (kod, f) in enumerate(FATURALAR.items()):
-        s, v = sonuclar[kod], durumlar[kod].vaka
+    h.sayfa_basi("Hizmet sözleşmeleri", "Sözleşmeler",
+                 "Sözleşme, ek protokol ve fiyat cetvellerinden çıkarılan kurallar; her kural kaynak maddesine bağlı.")
+    satirlar = []
+    for kod, f in FATURALAR.items():
+        d, s = durumlar[kod], sonuclar[kod]
+        v = d.vaka
         cakisma = sum(1 for b in s.bulgular if b.tur == "cakisma")
-        bitis = tarih_yaz(s.sure.bitis) if s.sure else "—"
-        cols[i % 3].markdown(h.tek(f"""<a class="m-link" href="{h.link(s='sozlesmeler', f=kod)}" target="_self"><div class="m-tkart">
-          <div style="display:flex;gap:12px;align-items:center">{h.logo_kutu(f.kisa, f.renk, 40)}<div><div style="font-weight:700">{h.e(f.sozlesme_adi)}</div>
-          <div style="color:#6B7280;font-size:13px">{h.e(f.tedarikci)}</div></div></div>
-          <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap">{h.pill("Yürürlükte", "yesil")}{h.pill(f"Bitiş {bitis}", "gri")}
-          {h.pill(f"{len(kurallar(v))} kural", "mavi")}{h.pill(f"{cakisma} çakışma", "amber") if cakisma else ""}</div></div></a>"""),
-                             unsafe_allow_html=True)
+        ekler = [b for b in belge_listesi(kod) if b.tur in ("ek_protokol", "fiyat_cetveli")]
+        sure = s.sure
+        metin, ton = ortak.sozlesme_durumu(d, s)
+        satirlar.append((kod, [
+            nav.linkci("sozlesmeler", f.sozlesme_adi[0].upper() + f.sozlesme_adi[1:], f=kod),
+            h.ikili(h.e(f.tedarikci), f'<span class="m-sayi">{h.e(f.sozlesme_no)}</span>'),
+            h.e(PROJELER[f.proje].ad),
+            f'<span class="m-sayi">{tarih_yaz(sure.bitis)}</span>' if sure else "—",
+            f"{sure.otomatik_yenileme_ay} ay" if sure and sure.otomatik_yenileme_ay else "—",
+            ortak.kalan_hucre(s),
+            h.ikili(f"{len(kayitlar.kurallar(v))} kural", ", ".join(h.e(b.ad) for b in ekler) or "ek yok"),
+            h.etiket(f"{cakisma} çakışma", "yakin") if cakisma else '<span class="m-soluk">—</span>',
+            h.etiket(metin, ton),
+        ]))
+    h.satir_tablosu("sozlesmeler", [("Sözleşme", 2, "sol"), ("Tedarikçi", 1.5, "sol"), ("Proje", 1.1, "sol"),
+                                    ("Bitiş", .9, "sol"), ("Yenileme", .8, "sol"), ("Son bildirim", 1, "sol"),
+                                    ("Kurallar", 1.5, "sol"), ("Çakışma", 1, "sol"), ("Durum", 1.5, "sol")], satirlar)
 
 
-def goster(kod, durumlar, sonuclar) -> None:
+def kural_tablosu(v, gecersiz: set[tuple[str, str]]) -> None:
+    satirlar = kayitlar.kurallar(v)
+    hucreler, siniflar = [], []
+    for x in satirlar:
+        gecmedi = (x.kaynak, x.ne) in gecersiz
+        deger = f"<s>{h.e(x.deger)}</s>" if gecmedi else f"<b>{h.e(x.deger)}</b>"
+        durum = ("Geçersiz, ek protokolle değişti" if gecmedi else x.durum)
+        ton = "gri" if gecmedi else "yakin" if x.belirsiz else "ok"
+        madde = h.rozet(h.madde_kisa(x.kaynak), "yakin" if ("Ek Protokol" in x.kaynak or "Ek-" in x.kaynak) else "ana")
+        hucreler.append([madde, h.e(x.grup), h.e(x.ne), deger,
+                         f'<span class="m-soluk m-kucuk">{h.e(x.kaynak)}</span>', f"{x.kayit.guven:.2f}", h.etiket(durum, ton)])
+        siniflar.append("gecersiz" if gecmedi else "belirsiz" if x.belirsiz else "")
+    h.yaz(h.tablo([("Madde", "sol"), ("Konu", "sol"), ("Kural", "sol"), ("Değer", "sol"), ("Kaynak", "sol"),
+                   ("Güven", "sag"), ("Durum", "sol")], hucreler, siniflar))
+
+
+def goster(kod, durumlar, sonuclar, kisi) -> None:
     if kod not in FATURALAR:
         liste(durumlar, sonuclar)
         return
     f, d, s = FATURALAR[kod], durumlar[kod], sonuclar[kod]
     v = d.vaka
     proje = PROJELER[f.proje]
-    kurallar_ = kurallar(v)
     cakismalar = [b for b in s.bulgular if b.tur == "cakisma"]
     gecersiz = {(t["kaynak"], ALAN_ADLARI[c.detay["alan"]]) for c in cakismalar for t in c.detay["taraflar"]
                 if t["kaynak"] != c.detay.get("gecerli_kaynak")}
+    metin, ton = ortak.sozlesme_durumu(d, s)
 
-    h.yaz(f'<div class="m-kirinti"><a href="{h.link(s="sozlesmeler")}" target="_self">Sözleşmeler</a> / {h.e(f.tedarikci)}</div>'
-          f'<div class="m-h1">{h.e(f.sozlesme_adi[0].upper() + f.sozlesme_adi[1:])} {h.durum_etiketi("YÜRÜRLÜKTE", "yesil")}</div>'
-          f'<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">{h.proje_cipi(f.proje)}'
-          f'<span style="color:#6B7280">Sorumlular</span>{h.ekip(proje.ekip)}<span style="color:#6B7280">· Tedarikçi tarafı</span>'
-          f'{h.avatar(f.tedarikci_kisi)}</div>')
+    def sag():
+        nav.link("tedarikciler", f"{f.tedarikci} sayfası", icon=":material/storefront:", t=kod)
+        nav.link("faturalar", "Kasım faturası", icon=":material/receipt_long:", f=kod)
+
+    h.sayfa_basi(f"Sözleşmeler / {h.e(f.tedarikci)}",
+                 f"{h.e(f.sozlesme_adi[0].upper() + f.sozlesme_adi[1:])} {h.etiket(metin, ton)}",
+                 f'<span class="m-sayi">{h.e(f.sozlesme_no)}</span> · {h.e(f.tedarikci_unvan)} · {h.e(proje.ad)} · '
+                 f"iş sahibi {h.e(KISILER[f.sorumlu].ad)}", sag=sag, oran=(4, 1.2))
 
     sure = s.sure
-    belge_say = sum(1 for b in f.belgeler if b.etiket == "Kurallar")
-    bilgiler = [
-        ("Süre", f"{tarih_yaz(sure.baslangic) if sure and sure.baslangic else '—'} – {tarih_yaz(sure.bitis) if sure else '—'}"),
-        ("Yenileme", f"{sure.otomatik_yenileme_ay} ay, otomatik" if sure and sure.otomatik_yenileme_ay else "—"),
-        ("Belgeler", f"Sözleşme + {belge_say - 1} ek protokol" if belge_say > 1 else "Sözleşme"),
-        ("Kurallar", f"{len(kurallar_)} kural · {len(cakismalar)} çakışma"),
-    ]
-    for c, (et, deg) in zip(st.columns(4), bilgiler):
-        c.markdown(h.tek(f'<div class="m-metrik"><div class="et">{et}</div><div style="font-weight:700;font-size:17px;margin-top:4px">{h.e(deg)}</div></div>'),
-                   unsafe_allow_html=True)
-    st.write("")
+    sozlesme_belgeleri = [b for b in belge_listesi(kod) if b.sozlesme_belgesi]
+    h.serit([
+        ("Süre", f"{tarih_yaz(sure.baslangic) if sure and sure.baslangic else '—'} – {tarih_yaz(sure.bitis) if sure else '—'}",
+         None, None),
+        ("Otomatik yenileme", f"{sure.otomatik_yenileme_ay} ay" if sure and sure.otomatik_yenileme_ay else "Yok",
+         f"fesih bildirimi {sure.fesih_ihbar_gun} gün önce" if sure else None, None),
+        ("Son bildirim günü", f"{s.kritik.son_bildirim:%d.%m.%Y}" if s.kritik else "—",
+         f"{s.kritik.kalan_gun} gün kaldı" if s.kritik and s.kritik.kalan_gun >= 0 else None,
+         h.kalan_gun_tonu(s.kritik.kalan_gun) if s.kritik else None),
+        ("Belgeler", str(len(sozlesme_belgeleri)), ", ".join(b.ad for b in sozlesme_belgeleri), None),
+    ])
 
     for c in cakismalar:
         taraflar = "".join(
-            f'<div class="taraf {"gecerli" if t["kaynak"] == c.detay.get("gecerli_kaynak") else ""}" style="flex:1">'
-            f'<div style="font-size:13px;font-weight:700;color:#7A3E00">{h.e(t["kaynak"])}'
-            f'{" · geçerli" if t["kaynak"] == c.detay.get("gecerli_kaynak") else ""}</div>'
-            f'<div style="font-weight:700;font-size:17px">{"" if t["kaynak"] == c.detay.get("gecerli_kaynak") else "<s>"}'
-            f'{h.e(t["deger"])} önce bildirim{"" if t["kaynak"] == c.detay.get("gecerli_kaynak") else "</s>"}</div></div>'
+            f'<td style="width:50%;padding:10px 14px;border:1px solid {"#F79009" if t["kaynak"] == c.detay.get("gecerli_kaynak") else "#E5E7EB"};'
+            f'background:#fff;border-radius:6px"><div class="m-kucuk m-soluk">{h.e(t["kaynak"])}'
+            f'{" · <b style=color:#B54708>geçerli</b>" if t["kaynak"] == c.detay.get("gecerli_kaynak") else ""}</div>'
+            f'<div style="font-weight:600;font-size:15px">{"" if t["kaynak"] == c.detay.get("gecerli_kaynak") else "<s>"}'
+            f'{h.e(t["deger"])} önce bildirim{"" if t["kaynak"] == c.detay.get("gecerli_kaynak") else "</s>"}</div></td>'
             for t in c.detay["taraflar"])
-        son = f" Son gün: {tarih_yaz(s.kritik.son_bildirim)} · <a href='{h.link(s='kritik')}' target='_self'><b>Kritik tarihler</b></a>" if s.kritik else ""
-        h.yaz(f'<div class="m-cakisma"><div style="font-weight:700;font-size:17px;color:#7A3E00;margin-bottom:12px">⚠ {h.e(c.baslik)}</div>'
-              f'<div style="display:flex;gap:12px">{taraflar}</div>'
-              f'<div style="color:#7A3E00;font-size:14px;margin-top:12px">{h.e(c.aciklama)}{son}</div></div>')
+        son = f" Son gün: {tarih_yaz(s.kritik.son_bildirim)}." if s.kritik else ""
+        h.yaz(f'<div class="m-uyari yakin"><b>{h.e(c.baslik)}</b>'
+              f'<table style="width:100%;border-collapse:separate;border-spacing:8px 8px;margin:4px -8px"><tr>{taraflar}</tr></table>'
+              f'<span class="m-kucuk">{h.e(c.aciklama)}{son}</span></div>')
 
-    ust_sol, ust_sag = st.columns([3, 1], vertical_alignment="bottom")
-    ust_sol.markdown("#### Çıkarılan kurallar")
-    ust_sag.markdown('<div style="text-align:right;color:#6B7280;font-size:14px">Her kural kaynak maddeye bağlı</div>', unsafe_allow_html=True)
-    tamami = st.session_state.get(f"tum_{kod}", False)
-    gosterilen = kurallar_ if tamami else kurallar_[:6]
-    for i in range(0, len(gosterilen), 3):
-        cols = st.columns(3)
-        for c, (kaynak, ne, deger, kayit) in zip(cols, gosterilen[i:i + 3]):
-            c.markdown(h.tek(kural_karti(kaynak, ne, deger, kayit, (kaynak, ne) in gecersiz)), unsafe_allow_html=True)
-        st.write("")
-    if len(kurallar_) > 6:
-        _, orta, _ = st.columns([2, 1.2, 2])
-        if orta.button("Daralt" if tamami else f"{len(kurallar_)} kuralın tamamını göster", key=f"tum_btn_{kod}", width="stretch"):
-            st.session_state[f"tum_{kod}"] = not tamami
-            st.rerun()
+    h.bolum("Çıkarılan kurallar", "Her kural kaynak maddeye bağlı · güven 0,80 altı sarı ve insan onayına gider")
+    kural_tablosu(v, gecersiz)
+    if not v.sla_kurallari:
+        h.yaz(f'<div class="m-uyari bilgi" style="margin-top:10px">{h.e(ortak.SLA_YOK)}</div>')
+    belgeler.liste(kod, v, f"sozlesme_{kod}", filtre=lambda b: b.sozlesme_belgesi, baslik="Sözleşme belgeleri")

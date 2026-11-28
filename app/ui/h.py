@@ -1,133 +1,155 @@
-"""HTML ve stil yardımcıları (tasarım dili: beyaz kartlar, yumuşak renkli etiketler, avatarlar)."""
+"""Tasarım sistemi: renkler, CSS ve küçük HTML yardımcıları.
+
+Dil: Linear tabanlı, Stripe dokunuşlu sade arayüz. Beyaz ve çok açık gri zemin, koyu lacivert ana renk,
+mor yalnızca yapay zekâ çıktıları için, kırmızı risk, turuncu yaklaşan tarih, yeşil onaylı / uyumlu.
+Tablolar sık satırlı, rakamlar sağa hizalı ve eşit genişlikli; köşeler 6 px.
+"""
 
 from __future__ import annotations
 
 import html as _html
 import re
-from urllib.parse import urlencode
+from decimal import Decimal
 
 import streamlit as st
 
-from mutabik.portfolio import KISILER, PROJELER
+from mutabik.engine.money import tl_yaz
+from mutabik.portfolio import KISILER
 
+# (yazı, zemin, nokta)
 TONLAR = {
-    "kirmizi": ("#C92A2A", "#FDECEC"),
-    "yesil": ("#1B7F55", "#E6F6EE"),
-    "amber": ("#B35C00", "#FFF1DC"),
-    "mor": ("#5B4BC4", "#EFEDFD"),
-    "mavi": ("#2457C5", "#E8F0FE"),
-    "gri": ("#4B5563", "#EEF0F4"),
+    "risk": ("#B42318", "#FEF3F2", "#D92D20"),
+    "yakin": ("#B54708", "#FFFAEB", "#F79009"),
+    "ok": ("#067647", "#ECFDF3", "#17B26A"),
+    "yz": ("#5925DC", "#F4F3FF", "#7A5AF8"),
+    "ana": ("#1E2A4F", "#EEF1F8", "#1E2A4F"),
+    "gri": ("#475467", "#F2F4F7", "#98A2B3"),
 }
 
 CSS = """
 <style>
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&display=swap");
-:root{--bg:#F5F6FA;--kart:#FFFFFF;--cizgi:#E7E9F0;--yazi:#1C2130;--soluk:#6B7280;--ana:#2F6FED;}
-html, body, [class*="css"], .stApp {font-family: "Inter","Segoe UI",system-ui,-apple-system,sans-serif;}
-.stApp {background: var(--bg);}
+:root{--zemin:#FFFFFF;--yuzey:#F7F8FA;--cizgi:#E5E7EB;--cizgi-a:#EEF0F3;--yazi:#111827;--soluk:#6B7280;--silik:#9CA3AF;
+--ana:#1E2A4F;--ana-a:#EEF1F8;--yz:#6E56CF;--yz-a:#F6F4FE;--risk:#D92D20;--yakin:#DC6803;--ok:#067647;}
+.stApp{background:var(--zemin);}
 header[data-testid="stHeader"]{display:none;}
 #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"]{display:none;}
-.block-container{padding-top:1.1rem;padding-bottom:3rem;max-width:1420px;}
-[data-testid="stSidebar"]{background:#fff;border-right:1px solid var(--cizgi);min-width:262px;max-width:262px;}
-[data-testid="stSidebar"] .block-container, [data-testid="stSidebarContent"]{padding-top:.6rem;}
+.block-container{padding-top:1rem;padding-bottom:3rem;max-width:1440px;}
+[data-testid="stSidebar"]{border-right:1px solid var(--cizgi);min-width:236px;max-width:236px;}
+[data-testid="stSidebarContent"]{padding-top:.4rem;}
 [data-testid="stSidebarHeader"]{display:none;}
-a.m-link, a.m-link:hover{text-decoration:none;color:inherit;}
-.m-logo,.m-marka{font-family:"Fraunces","Georgia","Times New Roman",serif !important;font-weight:700;letter-spacing:-0.01em;color:var(--yazi);}
-.m-logo{font-size:26px;margin:6px 4px 18px;}
-.m-marka{font-size:24px;}
-.m-org{display:flex;align-items:center;gap:10px;margin:0 4px 14px;}
-.m-org .ad{font-weight:700;color:var(--yazi);line-height:1.1;} .m-org .alt{font-size:12.5px;color:var(--soluk);}
-.m-nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:#374151;font-weight:500;margin-bottom:3px;font-size:15px;}
-.m-nav:hover{background:#F3F5F9;}
-.m-nav.aktif{background:#E8F0FE;color:var(--ana);font-weight:600;}
-.m-nav .ikon{width:20px;text-align:center;opacity:.85;}
-.m-nav .rozet{margin-left:auto;font-size:12px;font-weight:700;border-radius:8px;padding:1px 8px;}
-.m-baslik-kucuk{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:#8A90A0;margin:22px 12px 8px;}
-.m-proje{display:flex;align-items:center;gap:10px;padding:8px 12px;color:#374151;font-weight:500;font-size:14.5px;}
-.m-proje .nokta{width:9px;height:9px;border-radius:3px;}
-.m-proje .ekip{margin-left:auto;display:flex;}
-.m-av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-weight:700;border:2px solid #fff;flex-shrink:0;}
-.m-ekip .m-av{margin-left:-7px;}
-.m-ust-ara{background:#fff;border:1px solid var(--cizgi);border-radius:22px;padding:9px 16px;color:#9AA1AE;font-size:14.5px;}
-.m-kirinti{color:var(--soluk);font-size:14px;margin-bottom:2px;}
-.m-kirinti a{color:var(--soluk);}
-.m-h1{font-size:30px;font-weight:800;color:var(--yazi);margin:0 0 6px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
-.m-alt{color:var(--soluk);font-size:15px;margin-bottom:14px;}
-.m-kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:16px;padding:18px 20px;margin-bottom:14px;}
-.m-kart h3{font-size:18px;font-weight:700;margin:0 0 12px;color:var(--yazi);}
-.m-pill{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap;}
-.m-durum{font-size:13px;font-weight:700;letter-spacing:.03em;border-radius:8px;padding:4px 10px;}
-.m-metrik{background:#fff;border:1px solid var(--cizgi);border-radius:16px;padding:16px 20px;height:100%;}
-.m-metrik .et{font-size:14px;color:var(--soluk);} .m-metrik .deg{font-size:28px;font-weight:800;color:var(--yazi);margin-top:2px;}
-.m-metrik .alt{font-size:13px;color:var(--soluk);}
-.m-metrik.kirmizi{background:#FDECEC;border-color:#FBD5D5;} .m-metrik.kirmizi .et,.m-metrik.kirmizi .deg,.m-metrik.kirmizi .alt{color:#C92A2A;}
-.m-ozet{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--cizgi);border-radius:16px;padding:16px 20px;}
-.m-ozet .sayi{min-width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;}
-.m-ozet.kirmizi{background:#FDECEC;border-color:#FBD5D5;}
-.m-kolon{background:#EDEFF4;border-radius:16px;padding:14px 12px;min-height:120px;}
-.m-kolon .bas{display:flex;justify-content:space-between;font-weight:700;color:#374151;margin:2px 6px 12px;font-size:15px;}
-.m-fkart{display:block;background:#fff;border:1px solid var(--cizgi);border-radius:14px;padding:14px 16px;margin-bottom:12px;transition:box-shadow .15s;}
-.m-fkart:hover{box-shadow:0 4px 16px rgba(20,30,60,.08);}
-.m-fkart .ust{display:flex;gap:12px;align-items:center;}
-.m-fkart .logo{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;}
-.m-fkart .ad{font-weight:700;color:var(--yazi);} .m-fkart .alt{font-size:13px;color:var(--soluk);}
-.m-fkart .etiketler{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 8px;}
-.m-fkart .alt-satir{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--soluk);white-space:nowrap;}
-.m-fkart .alt-satir span{overflow:hidden;text-overflow:ellipsis;}
-.m-ozet{color:var(--yazi);font-size:15.5px;}
-.stTextInput input{background:#fff;border-radius:22px;border:1px solid var(--cizgi);color:var(--yazi);}
-.stTextInput [data-baseweb="input"]{background:#fff;border-radius:22px;border:none;}
-.m-bulgu{display:flex;gap:14px;background:#F8F9FB;border-radius:12px;padding:14px 16px;margin-bottom:10px;}
-.m-bulgu .ikon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;}
-.m-bulgu .gov{flex:1;} .m-bulgu .bas{display:flex;justify-content:space-between;gap:10px;font-weight:700;color:var(--yazi);}
-.m-bulgu .aci{color:#374151;margin:4px 0 8px;font-size:14.5px;} .m-bulgu .yz{color:#5B6170;font-size:13.5px;margin:6px 0 8px;border-left:3px solid #D9DEF0;padding-left:10px;}
-.m-hesap{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #F0F1F5;font-size:15px;}
-.m-hesap .tut{font-family:"JetBrains Mono","Consolas",monospace;}
-.m-hesap.toplam{background:#F3F5F9;border-radius:10px;padding:12px 14px;border:none;font-weight:700;margin-top:8px;}
-.m-adim{display:flex;gap:10px;background:#fff;border:1px solid var(--cizgi);border-radius:18px;padding:8px;}
-.m-adim div{flex:1;border-radius:12px;padding:10px 14px;font-weight:600;display:flex;align-items:center;gap:10px;}
-.m-adim .ok{background:#E6F6EE;color:#1B7F55;} .m-adim .sira{background:#E8F0FE;color:var(--ana);} .m-adim .bekle{background:#F3F4F6;color:#9CA3AF;}
-.m-adim .daire{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;}
-.m-belge{display:flex;align-items:center;gap:12px;background:#F8F9FB;border-radius:12px;padding:11px 14px;margin-bottom:8px;}
-.m-belge .tur{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;}
-.m-belge .ad{font-weight:600;color:var(--yazi);} .m-belge .alt{font-size:13px;color:var(--soluk);}
-.m-belge .sag{margin-left:auto;}
-.m-kural{background:#fff;border:1px solid var(--cizgi);border-radius:16px;padding:16px 18px;height:100%;}
-.m-kural.belirsiz{background:#FFF8E1;border-color:#F5D77A;}
-.m-kural .ne{color:var(--soluk);font-size:14px;margin-top:10px;} .m-kural .deg{font-weight:800;font-size:19px;color:var(--yazi);margin-top:2px;}
-.m-kural .guv{font-size:12px;color:#9AA1AE;margin-top:6px;}
-.m-cakisma{background:#FFF4E5;border:1px solid #F8DDB3;border-radius:16px;padding:18px 20px;margin:6px 0 16px;}
-.m-cakisma .taraf{background:#FFFAF2;border-radius:12px;padding:12px 16px;}
-.m-cakisma .taraf.gecerli{background:#fff;border:2px solid #F0A43A;}
-.m-uyari{background:#FFF4E5;border:1px solid #F8DDB3;border-radius:16px;padding:16px 18px;display:flex;gap:14px;align-items:center;margin-bottom:14px;}
-.m-gun{min-width:58px;background:#fff;border-radius:12px;text-align:center;padding:8px 6px;color:#B35C00;}
-.m-gun .s{font-size:26px;font-weight:800;line-height:1;} .m-gun .y{font-size:12px;}
-.m-acil{background:#fff;border:2px solid #F0A43A;border-radius:18px;padding:22px 24px;margin-bottom:18px;}
-.m-acil .gunkutu{min-width:96px;height:96px;background:#FFF1DC;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#B35C00;}
-.m-acil .gunkutu .s{font-size:40px;font-weight:800;line-height:1;}
-.m-bilgi{border-radius:12px;padding:12px 16px;background:#F8F9FB;height:100%;}
-.m-bilgi .et{font-size:13px;color:var(--soluk);} .m-bilgi .deg{font-weight:700;color:var(--yazi);}
-.m-bilgi.kirmizi{background:#FDECEC;} .m-bilgi.kirmizi .et,.m-bilgi.kirmizi .deg{color:#C92A2A;}
-.m-oneri{background:#EFEDFD;color:#3B2F99;border-radius:12px;padding:12px 16px;margin:14px 0;}
-.m-tarihkutu{min-width:58px;height:60px;border-radius:12px;background:#E8F0FE;color:var(--ana);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;}
-.m-tarihkutu .g{font-size:22px;line-height:1;} .m-tarihkutu .a{font-size:12px;font-weight:600;}
-.m-tkart{background:#fff;border:1px solid var(--cizgi);border-radius:16px;padding:18px 20px;margin-bottom:16px;}
-.m-bar{height:8px;background:#EEF0F4;border-radius:6px;overflow:hidden;margin:6px 0 14px;} .m-bar div{height:100%;border-radius:6px;}
-.m-takvim{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;}
-.m-takvim .g{background:#F8F9FB;border-radius:10px;min-height:104px;padding:8px 9px;font-size:14px;font-weight:600;color:#374151;}
-.m-takvim .g.disari{color:#C0C4CC;background:#FBFBFD;} .m-takvim .g.bugun{outline:2px solid var(--ana);}
-.m-takvim .gb{font-size:13px;color:var(--soluk);font-weight:600;padding:0 4px;}
-.m-olay{font-size:12.5px;font-weight:600;border-radius:8px;padding:5px 8px;margin-top:6px;line-height:1.25;}
-.m-harita{display:grid;grid-template-columns:1fr 1.15fr 1fr 1.1fr;gap:26px;align-items:center;border-radius:18px;padding:22px;margin-bottom:16px;}
-.m-hkutu{background:#fff;border:2px solid;border-radius:16px;padding:14px 16px;position:relative;}
-.m-hkutu.dolu{color:#fff;border:none;}
-.m-ok{position:relative;} .m-ok:after{content:"→";position:absolute;right:-22px;top:50%;transform:translateY(-50%);color:#9AA1AE;font-size:20px;}
-.m-mobil{max-width:430px;margin:10px auto;background:#F2F4F8;border-radius:28px;padding:22px 20px;border:1px solid var(--cizgi);}
-div[class*="st-key-kart"]{background:#fff;border:1px solid var(--cizgi);border-radius:16px;padding:18px 20px;}
-.stButton>button{border-radius:12px;font-weight:600;min-height:44px;border:1px solid var(--cizgi);}
+.st-key-menu [data-testid="stVerticalBlock"],.st-key-menu{gap:2px !important;}
+
+/* Sol menü (Linear tarzı kompakt) */
+.m-logo{font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--yazi);margin:6px 8px 2px;}
+.m-org{font-size:12.5px;color:var(--soluk);margin:0 8px 14px;}
+.m-menu-bas{font-size:11.5px;font-weight:600;color:var(--silik);margin:16px 8px 4px;}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a{padding:4px 8px;border-radius:6px;min-height:30px;}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a span{font-size:13.5px;color:#374151;font-weight:500;}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover{background:#ECEEF2;}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page"],
+[data-testid="stSidebar"] [data-testid="stPageLink"] a[data-active="true"]{background:#E8EBF2;}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a[aria-current="page"] span{color:var(--ana);font-weight:600;}
+[data-testid="stSidebar"] [data-testid="stPageLink"] a::after{margin-left:auto;font-size:12px;font-weight:600;color:var(--soluk);}
+.m-proje{display:flex;align-items:center;gap:8px;padding:3px 8px;color:#374151;font-size:13px;}
+.m-proje i{width:8px;height:8px;border-radius:2px;display:inline-block;}
+
+/* Sayfa başlığı */
+.m-kirinti{color:var(--soluk);font-size:12.5px;margin-bottom:2px;}
+.m-h1{font-size:22px;font-weight:600;color:var(--yazi);margin:0 0 2px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.m-alt{color:var(--soluk);font-size:13.5px;margin-bottom:12px;}
+
+/* İstatistik şeridi (Stripe) */
+.m-serit{display:grid;border:1px solid var(--cizgi);border-radius:6px;margin:8px 0 18px;background:#fff;}
+.m-serit>div{padding:12px 16px;border-left:1px solid var(--cizgi);}
+.m-serit>div:first-child{border-left:none;}
+.m-serit .et{font-size:12.5px;color:var(--soluk);font-weight:500;}
+.m-serit .deg{font-size:21px;font-weight:600;color:var(--yazi);margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
+.m-serit .alt{font-size:12px;color:var(--silik);margin-top:1px;}
+
+/* Bölüm başlığı */
+.m-bolum{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:18px 0 6px;}
+.m-bolum b{font-size:14px;font-weight:600;color:var(--yazi);}
+.m-bolum span{font-size:12.5px;color:var(--soluk);}
+
+/* HTML tablo */
+.m-tablo{width:100%;border-collapse:collapse;font-size:13.5px;}
+.m-tablo th{font-size:12px;font-weight:500;color:var(--soluk);text-align:left;padding:7px 10px;border-bottom:1px solid var(--cizgi);background:var(--yuzey);white-space:nowrap;}
+.m-tablo td{padding:8px 10px;border-bottom:1px solid var(--cizgi-a);color:var(--yazi);vertical-align:top;}
+.m-tablo tr:last-child td{border-bottom:none;}
+.m-tablo .sag,.m-th.sag{text-align:right;}
+.m-tablo tr.belirsiz td{background:#FFFAEB;}
+.m-tablo tr.gecersiz td{color:var(--silik);}
+.m-cerceve{border:1px solid var(--cizgi);border-radius:6px;overflow:hidden;background:#fff;}
+.m-sayi,.m-tablo .sag{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";}
+.m-soluk{color:var(--soluk);} .m-kucuk{font-size:12.5px;}
+
+/* Etkileşimli satır tablosu (st.container + st.columns) */
+div[class*="st-key-tbas_"]{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:6px 6px 0 0;padding:0 8px;}
+div[class*="st-key-tsat_"]{border:1px solid var(--cizgi);border-top:none;padding:0 8px;background:#fff;}
+div[class*="st-key-tsat_"]:hover{background:#FAFBFC;}
+div[class*="tsat_tson_"]{border-radius:0 0 6px 6px;}
+div[class*="st-key-tgrup_"]{border:1px solid var(--cizgi);border-top:none;padding:6px 10px;background:var(--yuzey);}
+div[class*="st-key-tsat_"] [data-testid="stHorizontalBlock"],div[class*="st-key-tbas_"] [data-testid="stHorizontalBlock"]{gap:.6rem;}
+div[class*="st-key-tsat_"] [data-testid="stMarkdownContainer"] p{margin:0;}
+.m-th{font-size:12px;font-weight:500;color:var(--soluk);padding:7px 0;white-space:nowrap;}
+.m-td{font-size:13.5px;color:var(--yazi);padding:7px 0;line-height:1.35;}
+.m-td.sag{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.m-sayi{white-space:nowrap;}
+.m-ikincil{display:block;font-size:12px;color:var(--soluk);font-weight:400;}
+div[class*="st-key-tsat_"] [data-testid="stPageLink"] a{padding:6px 0;min-height:0;background:none !important;}
+div[class*="st-key-tsat_"] [data-testid="stPageLink"] a span{font-size:13.5px;font-weight:600;color:var(--ana);white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;}
+div[class*="st-key-tsat_"] [data-testid="stPageLink"] a:hover span{text-decoration:underline;}
+div[class*="st-key-tsat_"] .stButton>button{min-height:28px;padding:2px 10px;font-size:12.5px;}
+
+/* Etiketler */
+.m-etiket{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;white-space:nowrap;
+  border:1px solid var(--cizgi);border-radius:5px;padding:1px 7px;background:#fff;color:#344054;}
+.m-etiket i{width:7px;height:7px;border-radius:50%;display:inline-block;}
+.m-rozet{display:inline-block;font-size:12px;font-weight:600;border-radius:5px;padding:1px 7px;white-space:nowrap;}
+.m-av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-weight:600;flex-shrink:0;}
+
+/* Kutular */
+.m-kutu{border:1px solid var(--cizgi);border-radius:6px;padding:14px 16px;background:#fff;margin-bottom:12px;}
+.m-kutu h4{font-size:14px;font-weight:600;margin:0 0 8px;color:var(--yazi);}
+.m-uyari{border:1px solid;border-radius:6px;padding:12px 14px;margin-bottom:12px;font-size:13.5px;}
+.m-uyari.risk{border-color:#FECDCA;background:#FEF3F2;color:#912018;}
+.m-uyari.yakin{border-color:#FEDF89;background:#FFFAEB;color:#93370D;}
+.m-uyari.ok{border-color:#ABEFC6;background:#ECFDF3;color:#085D3A;}
+.m-uyari.bilgi{border-color:var(--cizgi);background:var(--yuzey);color:#344054;}
+.m-yz{border-left:2px solid var(--yz);background:var(--yz-a);padding:8px 12px;border-radius:0 6px 6px 0;font-size:13px;color:#3E2C8C;margin:6px 0;}
+.m-yz .ust{font-size:11.5px;font-weight:600;color:var(--yz);margin-bottom:2px;}
+
+/* Sağ panel: tespitler */
+.m-panel{border:1px solid var(--cizgi);border-radius:6px;background:#fff;}
+.m-panel .bas{padding:10px 14px;border-bottom:1px solid var(--cizgi);display:flex;justify-content:space-between;align-items:center;}
+.m-panel .bas b{font-size:14px;font-weight:600;}
+.m-panel .grup{padding:8px 14px 4px;font-size:12px;font-weight:600;color:var(--soluk);}
+.m-panel .oge{padding:7px 14px;border-top:1px solid var(--cizgi-a);font-size:13px;display:flex;gap:10px;}
+.m-panel .oge .sol{flex:1;min-width:0;} .m-panel .oge .sag{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.m-panel .oge i{width:7px;height:7px;border-radius:50%;display:inline-block;margin-top:6px;flex-shrink:0;}
+
+/* Hesap dökümü */
+.m-hesap{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--cizgi-a);font-size:13.5px;}
+.m-hesap .tut{font-variant-numeric:tabular-nums;}
+.m-hesap.toplam{border-bottom:none;border-top:1px solid var(--cizgi);font-weight:600;padding-top:10px;}
+
+/* Takvim */
+.m-takvim{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--cizgi);border-left:1px solid var(--cizgi);}
+.m-takvim .g{border-right:1px solid var(--cizgi);border-bottom:1px solid var(--cizgi);min-height:92px;padding:6px 7px;font-size:12.5px;color:#344054;background:#fff;}
+.m-takvim .g.disari{color:#C0C4CC;background:#FCFCFD;} .m-takvim .g.bugun .gun{background:var(--ana);color:#fff;border-radius:4px;padding:0 5px;}
+.m-takvim .gb{font-size:12px;color:var(--soluk);padding:6px 7px;border-right:1px solid var(--cizgi);border-bottom:1px solid var(--cizgi);background:var(--yuzey);}
+.m-olay{font-size:11.5px;font-weight:500;border-radius:4px;padding:2px 5px;margin-top:4px;line-height:1.25;border-left:2px solid;}
+
+/* Bileşenler */
+.stButton>button,.stDownloadButton>button{border-radius:6px;font-weight:500;min-height:34px;font-size:13.5px;}
 .stButton>button[kind="primary"]{background:var(--ana);border-color:var(--ana);}
-.stButton>button[kind="secondary"]{background:#F1F3F7;border-color:#F1F3F7;color:#1C2130;}
-.st-key-kisi_secici [data-testid="stPopover"] button{border-radius:50%;}
+.stButton>button[kind="primary"]:hover{background:#2A3A68;border-color:#2A3A68;}
+.stButton>button[kind="primary"]:disabled{background:#D0D5DD;border-color:#D0D5DD;color:#fff;}
+.stTextInput input{font-size:13.5px;}
+div[class*="st-key-kutu_"]{border:1px solid var(--cizgi);border-radius:6px;padding:14px 16px;background:#fff;}
+div[class*="st-key-yenikontrol"] [data-testid="stPageLink"] a{background:var(--ana);border-radius:6px;padding:4px 12px;}
+div[class*="st-key-yenikontrol"] [data-testid="stPageLink"] a span{color:#fff;font-weight:500;font-size:13.5px;}
+div[class*="st-key-kisi_secici"] [data-testid="stPopover"] button{border-radius:50%;min-height:34px;}
 </style>
 """
 
@@ -136,14 +158,14 @@ def css() -> None:
     st.markdown(CSS, unsafe_allow_html=True)
 
 
-def bildir(metin: str, ikon: str = "✅") -> None:
+def bildir(metin: str) -> None:
     """İşlem sonrası kısa bildirim; st.rerun() sonrasında da gösterilir."""
-    st.session_state.setdefault("_bildirimler", []).append((metin, ikon))
+    st.session_state.setdefault("_bildirimler", []).append(metin)
 
 
 def bildirimleri_goster() -> None:
-    for metin, ikon in st.session_state.pop("_bildirimler", []):
-        st.toast(metin, icon=ikon)
+    for metin in st.session_state.pop("_bildirimler", []):
+        st.toast(metin)
 
 
 def tek(s: str) -> str:
@@ -151,60 +173,145 @@ def tek(s: str) -> str:
     return re.sub(r"\n\s*", "", s.strip())
 
 
-def yaz(s: str) -> None:
-    st.markdown(tek(s), unsafe_allow_html=True)
+def yaz(s: str, yer=None) -> None:
+    (yer or st).markdown(tek(s), unsafe_allow_html=True)
 
 
 def e(x) -> str:
     return _html.escape(str(x))
 
 
-def link(**params) -> str:
-    """Kişi (k) parametresini koruyarak uygulama içi bağlantı."""
-    q = dict(params)
-    q.setdefault("k", st.query_params.get("k", "AA"))
-    return "?" + urlencode({k: v for k, v in q.items() if v is not None})
+# ---------------------------------------------------------------- Küçük parçalar
+
+def etiket(metin: str, ton: str = "gri") -> str:
+    """Noktalı durum etiketi (Linear tarzı)."""
+    return f'<span class="m-etiket"><i style="background:{TONLAR[ton][2]}"></i>{e(metin)}</span>'
 
 
-def pill(metin: str, ton: str = "gri") -> str:
-    fg, bg = TONLAR[ton]
-    return f'<span class="m-pill" style="color:{fg};background:{bg}">{e(metin)}</span>'
+def rozet(metin: str, ton: str = "gri") -> str:
+    fg, bg, _ = TONLAR[ton]
+    return f'<span class="m-rozet" style="color:{fg};background:{bg}">{e(metin)}</span>'
 
 
-def durum_etiketi(metin: str, ton: str) -> str:
-    fg, bg = TONLAR[ton]
-    return f'<span class="m-durum" style="color:{fg};background:{bg}">{e(metin)}</span>'
+def tutar(x, ton: str | None = None, isaret: bool = False) -> str:
+    """Eşit genişlikli TL tutarı."""
+    renk = f"color:{TONLAR[ton][0]};" if ton else ""
+    on = "−" if isaret and x and Decimal(x) > 0 else ""
+    return f'<span class="m-sayi" style="{renk}">{on}{tl_yaz(x)}</span>'
 
 
-def avatar(kod: str, boyut: int = 30, beyaz: bool = False) -> str:
+def fark(x) -> str:
+    return tutar(x, "risk") if x and Decimal(x) > 0 else '<span class="m-soluk">—</span>'
+
+
+def avatar(kod: str, boyut: int = 24) -> str:
     k = KISILER.get(kod)
     renk = k.renk if k else "#6B7280"
-    ad = k.ad if k else kod
-    zemin = "#fff" if beyaz else f"{renk}1A"
-    return (f'<span class="m-av" title="{e(ad)}" style="width:{boyut}px;height:{boyut}px;font-size:{int(boyut*0.38)}px;'
-            f'background:{zemin};color:{renk}">{e(kod)}</span>')
+    return (f'<span class="m-av" title="{e(k.ad if k else kod)}" style="width:{boyut}px;height:{boyut}px;'
+            f'font-size:{int(boyut * .42)}px;background:{renk}1F;color:{renk}">{e(kod)}</span>')
 
 
-def ekip(kodlar, boyut: int = 28, beyaz: bool = False) -> str:
-    return ('<span class="m-ekip" style="display:inline-flex;padding-left:7px">'
-            + "".join(avatar(k, boyut, beyaz) for k in kodlar) + "</span>")
+def kisi_adi(kod: str) -> str:
+    k = KISILER.get(kod)
+    return e(k.ad) if k else e(kod)
 
 
-def proje_cipi(proje_kod: str) -> str:
-    p = PROJELER[proje_kod]
-    return (f'<span class="m-pill" style="background:#E8F0FE;color:#2457C5;font-size:14px;padding:5px 12px">'
-            f'<span style="width:9px;height:9px;border-radius:3px;background:{p.renk};display:inline-block"></span>{e(p.ad)}</span>')
+def yz_notu(metin: str, ust: str = "Yapay zekâ açıklaması") -> str:
+    return f'<div class="m-yz"><div class="ust">{e(ust)}</div>{e(metin)}</div>'
 
 
-def logo_kutu(kisa: str, renk: str, boyut: int = 38) -> str:
-    return (f'<div class="logo" style="width:{boyut}px;height:{boyut}px;background:{renk}1A;color:{renk};border-radius:10px;'
-            f'display:flex;align-items:center;justify-content:center;font-weight:800">{e(kisa)}</div>')
+def kalan_gun_tonu(kalan: int, otomatik_uzar: bool = True) -> str:
+    """Kalan gün rengi: 30 gün ve altı (kaçarsa sözleşme uzar) kırmızı, 90 gün ve altı turuncu, sonrası gri."""
+    if kalan < 0:
+        return "gri"
+    if kalan <= 30 and otomatik_uzar:
+        return "risk"
+    if kalan <= 90:
+        return "yakin"
+    return "gri"
 
 
 def madde_kisa(kaynak: str) -> str:
-    """'Ana sözleşme, Madde 7.1 ve 7.2' → 'md. 7.1'; 'Ek Protokol 2, Madde 1' → 'EP2 md. 1'."""
+    """'Ana sözleşme, Madde 7.1 ve 7.2' → 'md. 7.1'; 'Ek Protokol 2, Madde 1' → 'EP2 md. 1';
+    'Ek-1 Fiyat Cetveli, Satır 3' → 'Ek-1 s. 3'."""
     m = re.search(r"Madde\s*([\d.]+)", kaynak)
     ep = re.search(r"Ek Protokol\s*(\d+)", kaynak)
     if m:
         return (f"EP{ep.group(1)} " if ep else "") + f"md. {m.group(1).rstrip('.')}"
+    s = re.search(r"Ek-(\d+).*?Satır\s*(\d+)", kaynak)
+    if s:
+        return f"Ek-{s.group(1)} s. {s.group(2)}"
     return kaynak.split(",")[0][:28]
+
+
+# ---------------------------------------------------------------- Bloklar
+
+def sayfa_basi(kirinti: str, baslik: str, alt: str | None = None, sag=None, oran=(3, 1)) -> None:
+    """Başlık satırı. `sag`: sağ sütuna çizilecek fonksiyon (düğme vb.)."""
+    govde = f'<div class="m-kirinti">{kirinti}</div><div class="m-h1">{baslik}</div>'
+    if alt:
+        govde += f'<div class="m-alt">{alt}</div>'
+    if sag is None:
+        yaz(govde)
+        return
+    sol, sag_kol = st.columns(oran, vertical_alignment="bottom")
+    yaz(govde, sol)
+    with sag_kol:
+        sag()
+
+
+def serit(hucreler: list[tuple[str, str, str | None, str | None]]) -> None:
+    """İstatistik şeridi: (etiket, değer html, alt yazı, ton)."""
+    parcalar = []
+    for et, deg, alt, ton in hucreler:
+        renk = f' style="color:{TONLAR[ton][0]}"' if ton else ""
+        parcalar.append(f'<div><div class="et">{e(et)}</div><div class="deg"{renk}>{deg}</div>'
+                        + (f'<div class="alt">{alt}</div>' if alt else "") + "</div>")
+    yaz(f'<div class="m-serit" style="grid-template-columns:repeat({len(hucreler)},1fr)">{"".join(parcalar)}</div>')
+
+
+def bolum(baslik: str, sag: str = "", yer=None) -> None:
+    yaz(f'<div class="m-bolum"><b>{e(baslik)}</b><span>{sag}</span></div>', yer)
+
+
+def tablo(sutunlar: list[tuple[str, str]], satirlar: list[list[str]], siniflar: list[str] | None = None,
+          baslikli: bool = True) -> str:
+    """Salt okunur HTML tablo. sutunlar: (başlık, 'sol'|'sag'); hücreler hazır HTML."""
+    bas = "".join(f'<th class="{"sag" if h == "sag" else ""}">{e(b)}</th>' for b, h in sutunlar)
+    bas = f"<thead><tr>{bas}</tr></thead>" if baslikli else ""
+    govde = []
+    for i, satir in enumerate(satirlar):
+        sinif = siniflar[i] if siniflar else ""
+        govde.append(f'<tr class="{sinif}">' + "".join(
+            f'<td class="{"sag" if h == "sag" else ""}">{c}</td>' for c, (_, h) in zip(satir, sutunlar)) + "</tr>")
+    return f'<div class="m-cerceve"><table class="m-tablo">{bas}<tbody>{"".join(govde)}</tbody></table></div>'
+
+
+def satir_tablosu(anahtar: str, sutunlar: list[tuple[str, float, str]], satirlar: list[tuple[str, list]],
+                  gruplar: dict[int, str] | None = None) -> None:
+    """Etkileşimli tablo: hücre ya HTML metni ya da sütun içinde çizilecek fonksiyondur (bağlantı, düğme).
+
+    sutunlar: (başlık, genişlik oranı, 'sol'|'sag'); satirlar: (satır anahtarı, hücreler);
+    gruplar: {satır sırası: grup başlığı HTML} — o satırdan önce grup başlığı çizilir.
+    """
+    genislik = [g for _, g, _ in sutunlar]
+    with st.container(key=f"tbas_{anahtar}"):
+        for c, (b, _, hz) in zip(st.columns(genislik, vertical_alignment="center"), sutunlar):
+            c.markdown(f'<div class="m-th {"sag" if hz == "sag" else ""}">{e(b)}</div>', unsafe_allow_html=True)
+    for i, (sk, hucreler) in enumerate(satirlar):
+        if gruplar and i in gruplar:
+            with st.container(key=f"tgrup_{anahtar}_{i}"):
+                yaz(gruplar[i])
+        son = "tson_" if i == len(satirlar) - 1 else ""
+        with st.container(key=f"tsat_{son}{anahtar}_{sk}"):
+            for c, h_, (_, _, hz) in zip(st.columns(genislik, vertical_alignment="center"), hucreler, sutunlar):
+                with c:
+                    if callable(h_):
+                        h_()
+                    else:
+                        st.markdown(f'<div class="m-td {"sag" if hz == "sag" else ""}">{h_}</div>', unsafe_allow_html=True)
+
+
+def ikili(ust: str, alt: str) -> str:
+    """Hücre içinde ana metin + soluk ikinci satır."""
+    return f'{ust}<span class="m-ikincil">{alt}</span>'
