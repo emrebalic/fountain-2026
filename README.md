@@ -106,3 +106,10 @@ uv run python scripts/warm_cache.py             # canlı LLM ile önbelleği dol
 | `mutabik/agent/` | Takip ajanı (tool use) ve araçları |
 | `app/` | Streamlit arayüzü |
 | `data/` | Demo belgeleri ve LLM önbelleği |
+
+## Ekip çalışması
+
+- `main` dalına doğrudan push yapılmaz; her iş kendi dalında yapılır (`isim-ne-yapildi`).
+- Push'tan önce `uv run pytest` çalıştırılır, testlerin hepsi geçmelidir.
+- Dal Pull Request ile `main`'e alınır, diğer ortak kontrol edip birleştirir.
+- `.env` dosyası ve API anahtarları asla commit edilmez.
