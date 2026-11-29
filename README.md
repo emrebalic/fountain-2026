@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="assets/logo.png" alt="mutabık." width="280">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-koyu.png">
+    <img src="assets/logo.png" alt="mutabık." width="280">
+  </picture>
 </p>
 
 <p align="center">
