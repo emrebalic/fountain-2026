@@ -26,6 +26,14 @@
 
 Kurulum gerektirmez. Sayfa bir süredir açılmadıysa ilk yükleme biraz uzun sürebilir. Kullanıcıyı sağ üstteki menüden değiştirebilirsiniz. Aynı menüdeki **Demoyu sıfırla**, demoyu başlangıç durumuna döndürür.
 
+## Ekran görüntüleri
+
+![Genel bakış](docs/screenshots/genel-bakis.png)
+
+| Faturalar | İlişki haritası |
+|---|---|
+| ![Faturalar](docs/screenshots/faturalar.png) | ![İlişki haritası](docs/screenshots/iliski-haritasi.png) |
+
 ## Yerelde çalıştırma
 
 Gereken tek araç [uv](https://docs.astral.sh/uv/). Python 3.11+ sürümünü uv kendisi kurar.
